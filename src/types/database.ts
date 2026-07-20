@@ -25,6 +25,21 @@ export type SubscriptionStatus = "trialing" | "active" | "past_due" | "canceled"
 export type StudentStatus = "active" | "graduated" | "suspended" | "withdrawn" | "transferred";
 export type Gender = "male" | "female";
 export type AdmissionStatus = "pending" | "approved" | "rejected" | "withdrawn";
+export type AttendanceStatus = "present" | "absent" | "late" | "excused";
+export type ExamType = "quiz" | "test" | "midterm" | "final" | "other";
+export type PaymentMethod = "cash" | "bank_transfer" | "mobile_money" | "cheque" | "other";
+export type LeaveStatus = "pending" | "approved" | "rejected";
+export type StaffReportType =
+  | "weekly"
+  | "monthly"
+  | "term"
+  | "department"
+  | "academic"
+  | "field_trip"
+  | "incident";
+export type PayrollStatus = "pending" | "paid";
+export type AnnouncementAudience = "all" | "staff" | "students" | "parents";
+export type EventCategory = "academic" | "exam" | "holiday" | "meeting" | "sports" | "other";
 
 export interface Database {
   public: {
@@ -151,6 +166,7 @@ export interface Database {
           address: string | null;
           photo_url: string | null;
           user_id: string | null;
+          profile_id: string | null;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -238,6 +254,453 @@ export interface Database {
           last_name: string;
         };
         Update: Partial<Database["public"]["Tables"]["admissions"]["Row"]>;
+        Relationships: [];
+      };
+      attendance_records: {
+        Row: {
+          id: string;
+          school_id: string;
+          class_id: string;
+          student_id: string;
+          date: string;
+          status: AttendanceStatus;
+          notes: string | null;
+          marked_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["attendance_records"]["Row"]> & {
+          class_id: string;
+          student_id: string;
+          date: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["attendance_records"]["Row"]>;
+        Relationships: [];
+      };
+      exams: {
+        Row: {
+          id: string;
+          school_id: string;
+          class_id: string;
+          name: string;
+          exam_type: ExamType;
+          term: string | null;
+          exam_date: string | null;
+          attachment_path: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["exams"]["Row"]> & {
+          class_id: string;
+          name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["exams"]["Row"]>;
+        Relationships: [];
+      };
+      exam_results: {
+        Row: {
+          id: string;
+          school_id: string;
+          exam_id: string;
+          student_id: string;
+          subject_id: string;
+          score: number;
+          max_score: number;
+          remarks: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["exam_results"]["Row"]> & {
+          exam_id: string;
+          student_id: string;
+          subject_id: string;
+          score: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["exam_results"]["Row"]>;
+        Relationships: [];
+      };
+      assignments: {
+        Row: {
+          id: string;
+          school_id: string;
+          class_id: string;
+          subject_id: string | null;
+          title: string;
+          description: string | null;
+          due_date: string | null;
+          attachment_path: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["assignments"]["Row"]> & {
+          class_id: string;
+          title: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["assignments"]["Row"]>;
+        Relationships: [];
+      };
+      fee_structures: {
+        Row: {
+          id: string;
+          school_id: string;
+          name: string;
+          amount: number;
+          term: string | null;
+          class_id: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["fee_structures"]["Row"]> & {
+          name: string;
+          amount: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["fee_structures"]["Row"]>;
+        Relationships: [];
+      };
+      fee_payments: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          fee_structure_id: string | null;
+          amount: number;
+          method: PaymentMethod;
+          reference: string | null;
+          notes: string | null;
+          paid_on: string;
+          recorded_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["fee_payments"]["Row"]> & {
+          student_id: string;
+          amount: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["fee_payments"]["Row"]>;
+        Relationships: [];
+      };
+      payroll_records: {
+        Row: {
+          id: string;
+          school_id: string;
+          profile_id: string;
+          period: string;
+          base_salary: number;
+          allowances: number;
+          deductions: number;
+          status: PayrollStatus;
+          paid_on: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["payroll_records"]["Row"]> & {
+          profile_id: string;
+          period: string;
+          base_salary: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["payroll_records"]["Row"]>;
+        Relationships: [];
+      };
+      library_books: {
+        Row: {
+          id: string;
+          school_id: string;
+          title: string;
+          author: string | null;
+          isbn: string | null;
+          copies_total: number;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["library_books"]["Row"]> & {
+          title: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["library_books"]["Row"]>;
+        Relationships: [];
+      };
+      library_ebooks: {
+        Row: {
+          id: string;
+          school_id: string;
+          title: string;
+          author: string | null;
+          file_path: string;
+          file_size: number | null;
+          uploaded_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["library_ebooks"]["Row"]> & {
+          title: string;
+          file_path: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["library_ebooks"]["Row"]>;
+        Relationships: [];
+      };
+      library_loans: {
+        Row: {
+          id: string;
+          school_id: string;
+          book_id: string;
+          student_id: string;
+          borrowed_on: string;
+          due_on: string | null;
+          returned_on: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["library_loans"]["Row"]> & {
+          book_id: string;
+          student_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["library_loans"]["Row"]>;
+        Relationships: [];
+      };
+      transport_routes: {
+        Row: {
+          id: string;
+          school_id: string;
+          name: string;
+          description: string | null;
+          fare: number | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["transport_routes"]["Row"]> & {
+          name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["transport_routes"]["Row"]>;
+        Relationships: [];
+      };
+      transport_vehicles: {
+        Row: {
+          id: string;
+          school_id: string;
+          route_id: string | null;
+          plate_number: string;
+          capacity: number | null;
+          driver_name: string | null;
+          driver_phone: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["transport_vehicles"]["Row"]> & {
+          plate_number: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["transport_vehicles"]["Row"]>;
+        Relationships: [];
+      };
+      inventory_items: {
+        Row: {
+          id: string;
+          school_id: string;
+          name: string;
+          category: string | null;
+          quantity: number;
+          unit: string | null;
+          location: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["inventory_items"]["Row"]> & {
+          name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["inventory_items"]["Row"]>;
+        Relationships: [];
+      };
+      hostels: {
+        Row: {
+          id: string;
+          school_id: string;
+          name: string;
+          capacity: number | null;
+          warden_name: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["hostels"]["Row"]> & {
+          name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["hostels"]["Row"]>;
+        Relationships: [];
+      };
+      hostel_allocations: {
+        Row: {
+          id: string;
+          school_id: string;
+          hostel_id: string;
+          student_id: string;
+          room: string | null;
+          allocated_on: string;
+          released_on: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["hostel_allocations"]["Row"]> & {
+          hostel_id: string;
+          student_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["hostel_allocations"]["Row"]>;
+        Relationships: [];
+      };
+      health_visits: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          visit_date: string;
+          complaint: string;
+          treatment: string | null;
+          notes: string | null;
+          recorded_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["health_visits"]["Row"]> & {
+          student_id: string;
+          complaint: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["health_visits"]["Row"]>;
+        Relationships: [];
+      };
+      announcements: {
+        Row: {
+          id: string;
+          school_id: string;
+          title: string;
+          body: string;
+          audience: AnnouncementAudience;
+          published_at: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["announcements"]["Row"]> & {
+          title: string;
+          body: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["announcements"]["Row"]>;
+        Relationships: [];
+      };
+      assignment_submissions: {
+        Row: {
+          id: string;
+          school_id: string;
+          assignment_id: string;
+          student_id: string;
+          content: string | null;
+          file_path: string | null;
+          submitted_at: string;
+          grade: number | null;
+          max_grade: number | null;
+          feedback: string | null;
+          graded_by: string | null;
+          graded_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["assignment_submissions"]["Row"]> & {
+          assignment_id: string;
+          student_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["assignment_submissions"]["Row"]>;
+        Relationships: [];
+      };
+      class_materials: {
+        Row: {
+          id: string;
+          school_id: string;
+          class_id: string | null;
+          subject_id: string | null;
+          title: string;
+          file_path: string;
+          uploaded_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["class_materials"]["Row"]> & {
+          title: string;
+          file_path: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["class_materials"]["Row"]>;
+        Relationships: [];
+      };
+      leave_requests: {
+        Row: {
+          id: string;
+          school_id: string;
+          requester_id: string;
+          start_date: string;
+          end_date: string;
+          reason: string;
+          status: LeaveStatus;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["leave_requests"]["Row"]> & {
+          requester_id: string;
+          start_date: string;
+          end_date: string;
+          reason: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["leave_requests"]["Row"]>;
+        Relationships: [];
+      };
+      staff_reports: {
+        Row: {
+          id: string;
+          school_id: string;
+          author_id: string;
+          report_type: StaffReportType;
+          title: string;
+          body: string;
+          attachment_path: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["staff_reports"]["Row"]> & {
+          author_id: string;
+          title: string;
+          body: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["staff_reports"]["Row"]>;
+        Relationships: [];
+      };
+      school_events: {
+        Row: {
+          id: string;
+          school_id: string;
+          title: string;
+          description: string | null;
+          category: EventCategory;
+          starts_on: string;
+          ends_on: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["school_events"]["Row"]> & {
+          title: string;
+          starts_on: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["school_events"]["Row"]>;
         Relationships: [];
       };
     };
