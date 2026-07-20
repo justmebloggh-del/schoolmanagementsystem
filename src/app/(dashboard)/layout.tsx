@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { portalHomeForRole } from "@/lib/portal";
+import type { Role } from "@/types/database";
 import { signOut } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -21,17 +23,24 @@ export default async function DashboardLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, is_active, schools(name)")
+    .select("full_name, role, is_active, schools(name, logo_url, primary_color)")
     .eq("id", user.id)
     .single<{
       full_name: string;
       role: string;
       is_active: boolean;
-      schools: { name: string } | null;
+      schools: { name: string; logo_url: string | null; primary_color: string | null } | null;
     }>();
 
   if (!profile) {
     redirect("/sign-in");
+  }
+
+  // The admin dashboard is for staff; students and teachers have their own
+  // portals and never land here.
+  const portalHome = portalHomeForRole(profile.role as Role);
+  if (portalHome !== "/dashboard") {
+    redirect(portalHome);
   }
 
   if (!profile.is_active) {
@@ -58,14 +67,20 @@ export default async function DashboardLayout({
     );
   }
 
+  // School accent color overrides the theme's --primary for this subtree.
+  const brandStyle = profile.schools?.primary_color
+    ? ({ "--primary": profile.schools.primary_color } as React.CSSProperties)
+    : undefined;
+
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen" style={brandStyle}>
       <Sidebar />
       <div className="flex min-h-screen flex-1 flex-col">
         <Topbar
           schoolName={profile.schools?.name ?? ""}
           fullName={profile.full_name}
           role={profile.role}
+          logoUrl={profile.schools?.logo_url}
         />
         <main className="flex-1 bg-muted/20 p-6">{children}</main>
       </div>

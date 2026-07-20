@@ -104,7 +104,8 @@ export async function signIn(
     return { error: error.message };
   }
 
-  redirect("/dashboard");
+  // /portal reads the profile role and forwards to the right workspace.
+  redirect("/portal");
 }
 
 export async function signOut() {

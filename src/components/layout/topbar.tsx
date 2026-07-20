@@ -24,10 +24,12 @@ export function Topbar({
   schoolName,
   fullName,
   role,
+  logoUrl,
 }: {
   schoolName: string;
   fullName: string;
   role: string;
+  logoUrl?: string | null;
 }) {
   const { theme, setTheme } = useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -57,6 +59,14 @@ export function Topbar({
       </Button>
 
       <div className="flex min-w-0 items-center gap-2">
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={logoUrl}
+            alt={`${schoolName} logo`}
+            className="h-7 w-7 shrink-0 rounded object-contain"
+          />
+        ) : null}
         <span className="shrink-0 text-lg font-bold text-primary">Gaffer</span>
         <span className="hidden truncate text-sm text-muted-foreground sm:inline">
           {schoolName}

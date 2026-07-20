@@ -1,4 +1,7 @@
+import { UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { StaffAccountDialog } from "@/components/provisioning/provisioning-ui";
 import { StaffDirectory } from "@/components/staff/staff-directory";
 
 export default async function StaffPage({
@@ -14,6 +17,15 @@ export default async function StaffPage({
       <PageHeader
         title="Staff"
         description="Everyone approved to work in your school's workspace."
+        actions={
+          <StaffAccountDialog
+            trigger={
+              <Button>
+                <UserPlus className="h-4 w-4" /> New Staff Account
+              </Button>
+            }
+          />
+        }
       />
       <StaffDirectory
         basePath="/staff"

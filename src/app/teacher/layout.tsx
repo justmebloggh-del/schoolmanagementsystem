@@ -1,0 +1,57 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { portalHomeForRole } from "@/lib/portal";
+import type { Role } from "@/types/database";
+import { PortalShell } from "@/components/portal/portal-shell";
+
+const NAV = [
+  { label: "Overview", href: "/teacher" },
+  { label: "My Classes", href: "/teacher/classes" },
+  { label: "Attendance", href: "/teacher/attendance" },
+  { label: "Assignments", href: "/teacher/assignments" },
+  { label: "Exams", href: "/teacher/exams" },
+  { label: "Announcements", href: "/teacher/announcements" },
+  { label: "Reports", href: "/teacher/reports" },
+  { label: "Leave", href: "/teacher/leave" },
+];
+
+export default async function TeacherPortalLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, role, is_active, schools(name, logo_url, primary_color)")
+    .eq("id", user.id)
+    .single<{
+      full_name: string;
+      role: Role;
+      is_active: boolean;
+      schools: { name: string; logo_url: string | null; primary_color: string | null } | null;
+    }>();
+
+  if (!profile || !profile.is_active) redirect("/sign-in");
+  if (profile.role !== "teacher" && profile.role !== "class_teacher") {
+    redirect(portalHomeForRole(profile.role));
+  }
+
+  return (
+    <PortalShell
+      portalLabel="Staff Portal"
+      schoolName={profile.schools?.name ?? ""}
+      userName={profile.full_name}
+      navItems={NAV}
+      logoUrl={profile.schools?.logo_url}
+      primaryColor={profile.schools?.primary_color}
+    >
+      {children}
+    </PortalShell>
+  );
+}

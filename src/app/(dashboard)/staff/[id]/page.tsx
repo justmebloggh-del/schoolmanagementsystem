@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ROLE_LABELS } from "@/lib/roles";
 import type { Role } from "@/types/database";
+import { ResetPasswordButton } from "@/components/provisioning/provisioning-ui";
 import { DeactivateButton } from "./deactivate-button";
 
 interface StaffDetail {
@@ -69,6 +70,7 @@ export default async function StaffDetailPage({
                     </Link>
                   }
                 />
+                <ResetPasswordButton profileId={staff.id} accountName={staff.full_name} />
                 <DeactivateButton
                   staffId={staff.id}
                   staffName={staff.full_name}

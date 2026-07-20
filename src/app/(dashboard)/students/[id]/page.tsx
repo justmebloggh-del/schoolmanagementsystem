@@ -6,6 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/page-header";
+import {
+  ProvisionStudentButton,
+  ResetPasswordButton,
+  ToggleActiveButton,
+} from "@/components/provisioning/provisioning-ui";
 import { WithdrawButton } from "./withdraw-button";
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -26,6 +31,8 @@ interface StudentDetail {
   status: string;
   admission_date: string;
   address: string | null;
+  profile_id: string | null;
+  profile: { is_active: boolean } | null;
   classes: { id: string; name: string } | null;
   student_guardians: {
     is_primary: boolean;
@@ -50,6 +57,7 @@ export default async function StudentDetailPage({
     .from("students")
     .select(
       `id, first_name, last_name, student_code, gender, date_of_birth, status, admission_date, address,
+       profile_id, profile:profile_id(is_active),
        classes(id, name),
        student_guardians(is_primary, guardians(full_name, relationship, phone, email))`,
     )
@@ -90,6 +98,48 @@ export default async function StudentDetailPage({
           </>
         }
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Portal access</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {student.profile_id ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Portal account{" "}
+                {student.profile?.is_active === false ? (
+                  <Badge variant="destructive">Suspended</Badge>
+                ) : (
+                  <Badge>Active</Badge>
+                )}{" "}
+                — the student signs in with their issued username.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <ResetPasswordButton
+                  profileId={student.profile_id}
+                  accountName={`${student.first_name} ${student.last_name}`}
+                />
+                <ToggleActiveButton
+                  profileId={student.profile_id}
+                  isActive={student.profile?.is_active !== false}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                No portal account yet. Only administrators can issue login
+                credentials — students cannot register themselves.
+              </p>
+              <ProvisionStudentButton
+                studentId={student.id}
+                studentName={`${student.first_name} ${student.last_name}`}
+              />
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

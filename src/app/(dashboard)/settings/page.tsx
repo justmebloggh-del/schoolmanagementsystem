@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PageHeader } from "@/components/dashboard/page-header";
 import { JoinCodeCard } from "./join-code-card";
 import { ApplyLinkCard } from "./apply-link-card";
+import { BrandingCard } from "./branding-card";
 import { PendingMembers } from "./pending-members";
 import { ADMIN_ROLES } from "@/lib/roles";
 import type { Role } from "@/types/database";
@@ -33,11 +34,21 @@ export default async function SettingsPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, schools(name, slug, join_code, subscription_plan)")
+    .select(
+      "role, school_id, schools(name, slug, join_code, subscription_plan, logo_url, primary_color)",
+    )
     .eq("id", user.id)
     .single<{
       role: string;
-      schools: { name: string; slug: string; join_code: string; subscription_plan: string } | null;
+      school_id: string | null;
+      schools: {
+        name: string;
+        slug: string;
+        join_code: string;
+        subscription_plan: string;
+        logo_url: string | null;
+        primary_color: string | null;
+      } | null;
     }>();
 
   const headersList = await headers();
@@ -90,6 +101,14 @@ export default async function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {isAdmin && profile?.school_id && (
+        <BrandingCard
+          schoolId={profile.school_id}
+          currentLogoUrl={profile.schools?.logo_url ?? null}
+          currentColor={profile.schools?.primary_color ?? "#0F4C81"}
+        />
+      )}
 
       {isAdmin && (
         <Card>
