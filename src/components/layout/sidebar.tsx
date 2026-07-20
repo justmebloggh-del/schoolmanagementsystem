@@ -1,24 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { NavList } from "./nav-list";
 
 const STORAGE_KEY = "gaffer:sidebar-collapsed";
+const TOGGLE_EVENT = "gaffer:sidebar-toggle";
+
+// localStorage is an external store: read it via useSyncExternalStore so
+// hydration starts from the server default and settles on the stored value
+// without setState-in-effect. The custom event re-notifies this tab (the
+// native "storage" event only fires in other tabs).
+function subscribe(callback: () => void) {
+  window.addEventListener(TOGGLE_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(TOGGLE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function readCollapsed() {
+  return localStorage.getItem(STORAGE_KEY) === "1";
+}
 
 export function Sidebar() {
-  const [collapsed, setCollapsed] = useState(false);
-  const [ready, setReady] = useState(false);
+  const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
 
-  useEffect(() => {
-    setCollapsed(localStorage.getItem(STORAGE_KEY) === "1");
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (ready) localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
-  }, [collapsed, ready]);
+  function setCollapsed(next: boolean) {
+    localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+    window.dispatchEvent(new Event(TOGGLE_EVENT));
+  }
 
   return (
     <motion.aside
@@ -29,7 +42,7 @@ export function Sidebar() {
       <NavList collapsed={collapsed} />
       <button
         type="button"
-        onClick={() => setCollapsed((c) => !c)}
+        onClick={() => setCollapsed(!collapsed)}
         className="flex items-center justify-center gap-2 border-t py-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         {collapsed ? (

@@ -48,9 +48,13 @@ function Button({
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
-      data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
+      // After the spread: when a trigger renders into this Button
+      // (render={<Button/>}), Base UI's SSR/CSR prop merge resolves a
+      // competing data-slot from props inconsistently, causing hydration
+      // mismatches. Stamping last keeps both sides at "button".
+      data-slot="button"
     />
   )
 }

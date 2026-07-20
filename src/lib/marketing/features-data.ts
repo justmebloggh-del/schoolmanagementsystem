@@ -8,7 +8,6 @@ import {
   Wallet,
   Banknote,
   Contact,
-  BookOpen,
   UserCog,
   Library,
   Bus,

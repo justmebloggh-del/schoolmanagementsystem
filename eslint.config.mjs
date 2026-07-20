@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Pre-Next.js prototype kept for reference and agent worktrees — not
+    // part of the app, don't lint them.
+    "legacy-prototype/**",
+    ".claude/**",
   ]),
 ]);
 

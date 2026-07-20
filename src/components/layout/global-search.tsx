@@ -15,12 +15,10 @@ export function GlobalSearch() {
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
+  // Clearing on short queries happens in the change handler; the effect only
+  // owns the debounced fetch, so it never sets state synchronously.
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
+    if (query.trim().length < 2) return;
 
     const timeout = setTimeout(() => {
       startTransition(async () => {
@@ -32,6 +30,14 @@ export function GlobalSearch() {
 
     return () => clearTimeout(timeout);
   }, [query]);
+
+  function handleQueryChange(value: string) {
+    setQuery(value);
+    if (value.trim().length < 2) {
+      setResults([]);
+      setOpen(false);
+    }
+  }
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -48,7 +54,7 @@ export function GlobalSearch() {
       <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => handleQueryChange(e.target.value)}
         onFocus={() => query.trim().length >= 2 && setOpen(true)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && results[0]) {
