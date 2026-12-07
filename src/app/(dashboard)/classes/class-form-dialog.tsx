@@ -21,6 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { createClassAction, updateClassAction } from "@/features/students/actions";
+import { CLASS_LEVELS } from "@/lib/ghana";
 
 export function ClassFormDialog({
   trigger,
@@ -41,11 +42,15 @@ export function ClassFormDialog({
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [classTeacherId, setClassTeacherId] = useState(defaultValues?.classTeacherId ?? "");
+  const [level, setLevel] = useState(defaultValues?.level ?? "");
   const isEdit = Boolean(classId);
 
   function onSubmit(formData: FormData) {
     if (classTeacherId && classTeacherId !== "__unassigned__") {
       formData.set("classTeacherId", classTeacherId);
+    }
+    if (level) {
+      formData.set("level", level);
     }
 
     startTransition(async () => {
@@ -66,7 +71,10 @@ export function ClassFormDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setClassTeacherId(defaultValues?.classTeacherId ?? "");
+        if (next) {
+          setClassTeacherId(defaultValues?.classTeacherId ?? "");
+          setLevel(defaultValues?.level ?? "");
+        }
       }}
     >
       <DialogTrigger render={trigger} />
@@ -87,13 +95,19 @@ export function ClassFormDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="level">Level</Label>
-              <Input
-                id="level"
-                name="level"
-                placeholder="JHS 2"
-                defaultValue={defaultValues?.level ?? undefined}
-              />
+              <Label>Level</Label>
+              <Select value={level} onValueChange={(v) => setLevel(v ?? "")}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Optional" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CLASS_LEVELS.map((lvl) => (
+                    <SelectItem key={lvl} value={lvl}>
+                      {lvl}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="stream">Stream</Label>

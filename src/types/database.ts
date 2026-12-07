@@ -21,13 +21,19 @@ export type Role =
   | "security";
 
 export type SubscriptionPlan = "starter" | "professional" | "enterprise" | "custom";
-export type SubscriptionStatus = "trialing" | "active" | "past_due" | "canceled";
+export type SubscriptionStatus = "trialing" | "active" | "past_due" | "canceled" | "paused";
 export type StudentStatus = "active" | "graduated" | "suspended" | "withdrawn" | "transferred";
 export type Gender = "male" | "female";
 export type AdmissionStatus = "pending" | "approved" | "rejected" | "withdrawn";
 export type AttendanceStatus = "present" | "absent" | "late" | "excused";
-export type ExamType = "quiz" | "test" | "midterm" | "final" | "other";
 export type PaymentMethod = "cash" | "bank_transfer" | "mobile_money" | "cheque" | "other";
+export type GradingScaleType = "kg_primary" | "jhs";
+export interface GradingBand {
+  min: number;
+  max: number;
+  grade: string;
+  remark: string;
+}
 export type LeaveStatus = "pending" | "approved" | "rejected";
 export type StaffReportType =
   | "weekly"
@@ -41,6 +47,20 @@ export type PayrollStatus = "pending" | "paid";
 export type AnnouncementAudience = "all" | "staff" | "students" | "parents";
 export type EventCategory = "academic" | "exam" | "holiday" | "meeting" | "sports" | "other";
 
+// --- Billing platform ---
+export type PlanCode = "starter" | "professional" | "enterprise";
+export type BillingCycle = "monthly" | "quarterly" | "biannual" | "annual";
+export type BillingCurrency = "GHS" | "USD" | "GBP" | "EUR";
+export type InvoiceStatus = "draft" | "open" | "paid" | "void" | "uncollectible";
+export type PaymentProviderCode = "manual" | "paystack" | "flutterwave" | "hubtel";
+export type BillingPaymentStatus = "pending" | "succeeded" | "failed" | "refunded";
+export type BillingPaymentMethod = "card" | "mobile_money" | "bank_transfer" | "ussd" | "qr" | "manual";
+export type DunningResult = "retrying" | "succeeded" | "failed" | "exhausted";
+export type CouponType = "percent" | "fixed" | "free_months";
+export type ReferralRewardType = "credit" | "free_month";
+export type ReferralRewardStatus = "pending" | "granted";
+export type NotificationCategory = "billing" | "trial" | "system";
+
 export interface Database {
   public: {
     Tables: {
@@ -53,10 +73,24 @@ export interface Database {
           primary_color: string | null;
           region: string | null;
           district: string | null;
+          motto: string | null;
+          head_kg_primary_name: string | null;
+          head_kg_primary_title: string;
+          head_jhs_name: string | null;
+          head_jhs_title: string;
+          head_kg_primary_signature_url: string | null;
+          head_jhs_signature_url: string | null;
+          admission_number_prefix: string;
           subscription_plan: SubscriptionPlan;
           subscription_status: SubscriptionStatus;
           trial_ends_at: string | null;
+          grace_period_ends_at: string | null;
+          referral_code: string;
+          referred_by_school_id: string | null;
+          account_credit_balance: number;
           join_code: string;
+          platform_suspended_at: string | null;
+          platform_suspension_reason: string | null;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -80,6 +114,7 @@ export interface Database {
           job_title: string | null;
           department: string | null;
           employment_date: string | null;
+          signature_url: string | null;
           is_active: boolean;
           created_at: string;
           updated_at: string;
@@ -120,6 +155,7 @@ export interface Database {
           stream: string | null;
           class_teacher_id: string | null;
           capacity: number | null;
+          sort_order: number;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -214,6 +250,7 @@ export interface Database {
           name: string;
           code: string | null;
           teacher_id: string | null;
+          stages: string[];
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -283,8 +320,7 @@ export interface Database {
           school_id: string;
           class_id: string;
           name: string;
-          exam_type: ExamType;
-          term: string | null;
+          term_id: string | null;
           exam_date: string | null;
           attachment_path: string | null;
           created_at: string;
@@ -298,26 +334,167 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["exams"]["Row"]>;
         Relationships: [];
       };
-      exam_results: {
+      timetable_slots: {
         Row: {
           id: string;
           school_id: string;
-          exam_id: string;
-          student_id: string;
-          subject_id: string;
-          score: number;
-          max_score: number;
-          remarks: string | null;
+          class_id: string;
+          day_of_week: number;
+          period_number: number;
+          subject_id: string | null;
           created_at: string;
           updated_at: string;
         };
-        Insert: Partial<Database["public"]["Tables"]["exam_results"]["Row"]> & {
-          exam_id: string;
+        Insert: Partial<Database["public"]["Tables"]["timetable_slots"]["Row"]> & {
+          class_id: string;
+          day_of_week: number;
+          period_number: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["timetable_slots"]["Row"]>;
+        Relationships: [];
+      };
+      academic_years: {
+        Row: {
+          id: string;
+          school_id: string;
+          name: string;
+          starts_on: string | null;
+          ends_on: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["academic_years"]["Row"]> & {
+          name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["academic_years"]["Row"]>;
+        Relationships: [];
+      };
+      terms: {
+        Row: {
+          id: string;
+          school_id: string;
+          academic_year_id: string;
+          name: string;
+          term_number: number;
+          starts_on: string | null;
+          ends_on: string | null;
+          is_current: boolean;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["terms"]["Row"]> & {
+          academic_year_id: string;
+          name: string;
+          term_number: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["terms"]["Row"]>;
+        Relationships: [];
+      };
+      grading_scales: {
+        Row: {
+          id: string;
+          school_id: string;
+          scale_type: GradingScaleType;
+          bands: GradingBand[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["grading_scales"]["Row"]> & {
+          scale_type: GradingScaleType;
+        };
+        Update: Partial<Database["public"]["Tables"]["grading_scales"]["Row"]>;
+        Relationships: [];
+      };
+      subject_scores: {
+        Row: {
+          id: string;
+          school_id: string;
+          term_id: string;
+          class_id: string;
           student_id: string;
           subject_id: string;
-          score: number;
+          class_score_1: number | null;
+          class_score_2: number | null;
+          class_score_3: number | null;
+          class_score_4: number | null;
+          exam_score: number | null;
+          class_total: number;
+          class_total_flagged: boolean;
+          class_score_scaled: number;
+          exam_score_scaled: number;
+          final_score: number;
+          recorded_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
         };
-        Update: Partial<Database["public"]["Tables"]["exam_results"]["Row"]>;
+        Insert: Partial<Database["public"]["Tables"]["subject_scores"]["Row"]> & {
+          term_id: string;
+          class_id: string;
+          student_id: string;
+          subject_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["subject_scores"]["Row"]>;
+        Relationships: [];
+      };
+      report_card_remarks: {
+        Row: {
+          id: string;
+          school_id: string;
+          term_id: string;
+          student_id: string;
+          conduct: string | null;
+          class_teacher_remark: string | null;
+          head_remark: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["report_card_remarks"]["Row"]> & {
+          term_id: string;
+          student_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["report_card_remarks"]["Row"]>;
+        Relationships: [];
+      };
+      term_attendance_totals: {
+        Row: {
+          id: string;
+          school_id: string;
+          term_id: string;
+          class_id: string | null;
+          total_days: number;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["term_attendance_totals"]["Row"]> & {
+          term_id: string;
+          total_days: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["term_attendance_totals"]["Row"]>;
+        Relationships: [];
+      };
+      student_term_attendance: {
+        Row: {
+          id: string;
+          school_id: string;
+          term_id: string;
+          class_id: string;
+          student_id: string;
+          days_present: number;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["student_term_attendance"]["Row"]> & {
+          term_id: string;
+          class_id: string;
+          student_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["student_term_attendance"]["Row"]>;
         Relationships: [];
       };
       assignments: {
@@ -564,6 +741,7 @@ export interface Database {
           complaint: string;
           treatment: string | null;
           notes: string | null;
+          parent_notified: boolean;
           recorded_by: string | null;
           created_at: string;
           updated_at: string;
@@ -573,6 +751,159 @@ export interface Database {
           complaint: string;
         };
         Update: Partial<Database["public"]["Tables"]["health_visits"]["Row"]>;
+        Relationships: [];
+      };
+      payment_proofs: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          fee_structure_id: string | null;
+          amount: number;
+          method: string;
+          reference: string | null;
+          proof_path: string | null;
+          status: string;
+          rejection_reason: string | null;
+          fee_payment_id: string | null;
+          submitted_by: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["payment_proofs"]["Row"]> & {
+          student_id: string;
+          amount: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["payment_proofs"]["Row"]>;
+        Relationships: [];
+      };
+      receipts: {
+        Row: {
+          id: string;
+          school_id: string;
+          receipt_no: number;
+          fee_payment_id: string;
+          issued_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["receipts"]["Row"]> & {
+          receipt_no: number;
+          fee_payment_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["receipts"]["Row"]>;
+        Relationships: [];
+      };
+      incident_records: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          incident_date: string;
+          kind: string;
+          location: string | null;
+          description: string;
+          action_taken: string | null;
+          status: string;
+          parent_notified: boolean;
+          recorded_by: string | null;
+          signed_off_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["incident_records"]["Row"]> & {
+          student_id: string;
+          description: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["incident_records"]["Row"]>;
+        Relationships: [];
+      };
+      exeats: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          reason: string | null;
+          departed_at: string;
+          expected_return_at: string | null;
+          returned_at: string | null;
+          collected_by: string | null;
+          recorded_by: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["exeats"]["Row"]> & {
+          student_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["exeats"]["Row"]>;
+        Relationships: [];
+      };
+      enrolment_checklist_items: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          label: string;
+          done: boolean;
+          done_at: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["enrolment_checklist_items"]["Row"]> & {
+          student_id: string;
+          label: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["enrolment_checklist_items"]["Row"]>;
+        Relationships: [];
+      };
+      admission_waitlist: {
+        Row: {
+          id: string;
+          school_id: string;
+          admission_id: string;
+          level: string;
+          position: number;
+          offered_at: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["admission_waitlist"]["Row"]> & {
+          admission_id: string;
+          level: string;
+          position: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["admission_waitlist"]["Row"]>;
+        Relationships: [];
+      };
+      staff_documents: {
+        Row: {
+          id: string;
+          school_id: string;
+          profile_id: string;
+          doc_type: string;
+          title: string;
+          expires_on: string | null;
+          file_path: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["staff_documents"]["Row"]> & {
+          profile_id: string;
+          doc_type: string;
+          title: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["staff_documents"]["Row"]>;
+        Relationships: [];
+      };
+      staff_clockings: {
+        Row: {
+          id: string;
+          school_id: string;
+          profile_id: string;
+          clock_in: string;
+          clock_out: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["staff_clockings"]["Row"]> & {
+          profile_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["staff_clockings"]["Row"]>;
         Relationships: [];
       };
       announcements: {
@@ -703,9 +1034,376 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["school_events"]["Row"]>;
         Relationships: [];
       };
+      billing_plans: {
+        Row: {
+          id: string;
+          code: PlanCode;
+          name: string;
+          description: string | null;
+          student_limit: number | null;
+          features: string[];
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["billing_plans"]["Row"]> & {
+          code: PlanCode;
+          name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["billing_plans"]["Row"]>;
+        Relationships: [];
+      };
+      billing_plan_prices: {
+        Row: {
+          id: string;
+          plan_id: string;
+          billing_cycle: BillingCycle;
+          currency: BillingCurrency;
+          amount: number;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["billing_plan_prices"]["Row"]> & {
+          plan_id: string;
+          billing_cycle: BillingCycle;
+          currency: BillingCurrency;
+          amount: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["billing_plan_prices"]["Row"]>;
+        Relationships: [];
+      };
+      tax_rates: {
+        Row: {
+          id: string;
+          country_code: string;
+          name: string;
+          rate_percent: number;
+          is_inclusive: boolean;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["tax_rates"]["Row"]> & {
+          country_code: string;
+          name: string;
+          rate_percent: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["tax_rates"]["Row"]>;
+        Relationships: [];
+      };
+      payment_providers: {
+        Row: {
+          code: PaymentProviderCode;
+          name: string;
+          is_enabled: boolean;
+          supported_currencies: BillingCurrency[];
+          supported_methods: BillingPaymentMethod[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["payment_providers"]["Row"]> & {
+          code: PaymentProviderCode;
+          name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["payment_providers"]["Row"]>;
+        Relationships: [];
+      };
+      school_billing_profiles: {
+        Row: {
+          school_id: string;
+          billing_name: string | null;
+          billing_email: string | null;
+          billing_address: string | null;
+          country_code: string;
+          tax_id: string | null;
+          is_tax_exempt: boolean;
+          currency: BillingCurrency;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["school_billing_profiles"]["Row"]> & {
+          school_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["school_billing_profiles"]["Row"]>;
+        Relationships: [];
+      };
+      subscriptions: {
+        Row: {
+          id: string;
+          school_id: string;
+          plan_id: string;
+          billing_cycle: BillingCycle;
+          currency: BillingCurrency;
+          status: SubscriptionStatus;
+          current_period_start: string;
+          current_period_end: string | null;
+          trial_ends_at: string | null;
+          grace_period_ends_at: string | null;
+          cancel_at_period_end: boolean;
+          canceled_at: string | null;
+          paused_at: string | null;
+          scheduled_plan_id: string | null;
+          scheduled_billing_cycle: BillingCycle | null;
+          next_amount_due: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["subscriptions"]["Row"]> & {
+          school_id: string;
+          plan_id: string;
+          billing_cycle: BillingCycle;
+          currency: BillingCurrency;
+        };
+        Update: Partial<Database["public"]["Tables"]["subscriptions"]["Row"]>;
+        Relationships: [];
+      };
+      invoices: {
+        Row: {
+          id: string;
+          school_id: string;
+          subscription_id: string | null;
+          invoice_number: string;
+          status: InvoiceStatus;
+          currency: BillingCurrency;
+          subtotal: number;
+          discount_total: number;
+          tax_total: number;
+          total: number;
+          amount_paid: number;
+          amount_due: number;
+          billing_period_start: string | null;
+          billing_period_end: string | null;
+          due_date: string | null;
+          issued_at: string;
+          paid_at: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["invoices"]["Row"]> & {
+          school_id: string;
+          currency: BillingCurrency;
+        };
+        Update: Partial<Database["public"]["Tables"]["invoices"]["Row"]>;
+        Relationships: [];
+      };
+      invoice_line_items: {
+        Row: {
+          id: string;
+          invoice_id: string;
+          description: string;
+          quantity: number;
+          unit_amount: number;
+          amount: number;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["invoice_line_items"]["Row"]> & {
+          invoice_id: string;
+          description: string;
+          unit_amount: number;
+          amount: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["invoice_line_items"]["Row"]>;
+        Relationships: [];
+      };
+      payments: {
+        Row: {
+          id: string;
+          school_id: string;
+          invoice_id: string | null;
+          provider: PaymentProviderCode;
+          provider_reference: string | null;
+          status: BillingPaymentStatus;
+          method: BillingPaymentMethod | null;
+          amount: number;
+          currency: BillingCurrency;
+          payer_name: string | null;
+          payer_email: string | null;
+          payer_phone: string | null;
+          failure_reason: string | null;
+          raw_payload: Record<string, unknown> | null;
+          created_at: string;
+          verified_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["payments"]["Row"]> & {
+          school_id: string;
+          provider: PaymentProviderCode;
+          amount: number;
+          currency: BillingCurrency;
+        };
+        Update: Partial<Database["public"]["Tables"]["payments"]["Row"]>;
+        Relationships: [];
+      };
+      dunning_attempts: {
+        Row: {
+          id: string;
+          invoice_id: string;
+          attempt_number: number;
+          attempted_at: string;
+          result: DunningResult;
+          next_retry_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["dunning_attempts"]["Row"]> & {
+          invoice_id: string;
+          attempt_number: number;
+          result: DunningResult;
+        };
+        Update: Partial<Database["public"]["Tables"]["dunning_attempts"]["Row"]>;
+        Relationships: [];
+      };
+      coupons: {
+        Row: {
+          id: string;
+          code: string;
+          type: CouponType;
+          value: number;
+          currency: BillingCurrency | null;
+          applies_to_plan_id: string | null;
+          max_redemptions: number | null;
+          redemptions_count: number;
+          valid_from: string;
+          valid_until: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["coupons"]["Row"]> & {
+          code: string;
+          type: CouponType;
+          value: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["coupons"]["Row"]>;
+        Relationships: [];
+      };
+      coupon_redemptions: {
+        Row: {
+          id: string;
+          coupon_id: string;
+          school_id: string;
+          invoice_id: string | null;
+          amount_discounted: number;
+          redeemed_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["coupon_redemptions"]["Row"]> & {
+          coupon_id: string;
+          school_id: string;
+          amount_discounted: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["coupon_redemptions"]["Row"]>;
+        Relationships: [];
+      };
+      referral_rewards: {
+        Row: {
+          id: string;
+          referrer_school_id: string;
+          referred_school_id: string;
+          reward_type: ReferralRewardType;
+          reward_value: number;
+          currency: BillingCurrency;
+          status: ReferralRewardStatus;
+          granted_at: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["referral_rewards"]["Row"]> & {
+          referrer_school_id: string;
+          referred_school_id: string;
+          reward_type: ReferralRewardType;
+          reward_value: number;
+          currency: BillingCurrency;
+        };
+        Update: Partial<Database["public"]["Tables"]["referral_rewards"]["Row"]>;
+        Relationships: [];
+      };
+      billing_events: {
+        Row: {
+          id: string;
+          school_id: string;
+          event_type: string;
+          payload: Record<string, unknown>;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["billing_events"]["Row"]> & {
+          school_id: string;
+          event_type: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["billing_events"]["Row"]>;
+        Relationships: [];
+      };
+      auth_events: {
+        Row: {
+          id: string;
+          profile_id: string | null;
+          school_id: string | null;
+          email: string | null;
+          event_type: string;
+          ip: string | null;
+          user_agent: string | null;
+          metadata: Record<string, unknown> | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["auth_events"]["Row"]> & {
+          event_type: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["auth_events"]["Row"]>;
+        Relationships: [];
+      };
+      mfa_backup_codes: {
+        Row: {
+          id: string;
+          profile_id: string;
+          code_hash: string;
+          used_at: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["mfa_backup_codes"]["Row"]> & {
+          profile_id: string;
+          code_hash: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["mfa_backup_codes"]["Row"]>;
+        Relationships: [];
+      };
+      platform_audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          action: string;
+          table_name: string;
+          record_id: string | null;
+          changes: Record<string, unknown> | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["platform_audit_logs"]["Row"]> & {
+          action: string;
+          table_name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["platform_audit_logs"]["Row"]>;
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          school_id: string;
+          profile_id: string | null;
+          category: NotificationCategory;
+          title: string;
+          body: string;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["notifications"]["Row"]> & {
+          school_id: string;
+          title: string;
+          body: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["notifications"]["Row"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
+      confirm_payment_proof: { Args: { p_proof_id: string }; Returns: number };
+      reject_payment_proof: { Args: { p_proof_id: string; p_reason: string }; Returns: undefined };
+      add_to_waitlist: { Args: { p_admission_id: string }; Returns: number };
       get_public_school: {
         Args: { p_slug: string };
         Returns: {
@@ -727,6 +1425,53 @@ export interface Database {
       reject_admission: {
         Args: { p_admission_id: string; p_reason?: string | null };
         Returns: undefined;
+      };
+      validate_coupon: {
+        Args: { p_code: string; p_plan_id: string | null };
+        Returns: {
+          id: string;
+          code: string;
+          type: CouponType;
+          value: number;
+          currency: BillingCurrency | null;
+        }[];
+      };
+      list_my_sessions: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          created_at: string;
+          updated_at: string | null;
+          user_agent: string | null;
+          ip: string | null;
+          not_after: string | null;
+          aal: string | null;
+        }[];
+      };
+      revoke_my_session: {
+        Args: { p_session_id: string };
+        Returns: undefined;
+      };
+      my_backup_codes_remaining: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      super_admin_school_metrics: {
+        Args: {
+          p_search?: string | null;
+          p_plan?: string | null;
+          p_status?: string | null;
+          p_limit?: number;
+          p_offset?: number;
+        };
+        Returns: {
+          school_id: string;
+          student_count: number;
+          teacher_count: number;
+          storage_bytes: number;
+          last_activity_at: string | null;
+          total_count: number;
+        }[];
       };
     };
     Enums: Record<string, never>;

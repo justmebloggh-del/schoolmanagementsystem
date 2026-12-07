@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { applicationSchema } from "./validations";
 
@@ -35,6 +37,12 @@ export async function submitApplicationAction(
   const parsed = parseApplication(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  }
+
+  // Best-effort per-instance limit on the public endpoint (see lib/rate-limit).
+  const ip = clientIp(await headers());
+  if (!rateLimit(`apply:${ip}`, 5, 10 * 60_000).ok) {
+    return { error: "Too many applications from this connection. Please try again in a few minutes." };
   }
 
   const supabase = await createClient();

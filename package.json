@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run check:images",
+    "test": "vitest run",
+    "check:images": "node scripts/check-image-budget.mjs",
+    "test:db": "docker exec -i supabase_db_schoolmanagementsystem psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/tenant_isolation.sql"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -30,12 +35,15 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
+    "fast-check": "^4.11.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

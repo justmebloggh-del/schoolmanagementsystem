@@ -18,7 +18,7 @@ export function DashboardMockup() {
           <div className="flex items-center gap-2">
             <div className="h-2.5 w-2.5 rounded-full bg-destructive/60" />
             <div className="h-2.5 w-2.5 rounded-full bg-accent/60" />
-            <div className="h-2.5 w-2.5 rounded-full bg-secondary/60" />
+            <div className="h-2.5 w-2.5 rounded-full bg-green-100" />
           </div>
           <span className="text-xs font-medium text-muted-foreground">
             Aburi Presby Basic School
@@ -30,9 +30,9 @@ export function DashboardMockup() {
             <div className="text-xs text-muted-foreground">Students</div>
             <div className="text-xl font-semibold text-primary">1,248</div>
           </div>
-          <div className="rounded-lg bg-secondary/5 p-3">
+          <div className="rounded-lg bg-green-100 p-3">
             <div className="text-xs text-muted-foreground">Attendance today</div>
-            <div className="text-xl font-semibold text-secondary">96%</div>
+            <div className="text-xl font-semibold text-green-700">96%</div>
           </div>
         </div>
 
@@ -41,7 +41,7 @@ export function DashboardMockup() {
             <span className="text-xs font-medium text-muted-foreground">
               Fee collection
             </span>
-            <TrendingUp className="h-3.5 w-3.5 text-secondary" />
+            <TrendingUp className="h-3.5 w-3.5 text-green-700" />
           </div>
           <div className="flex h-16 items-end gap-1.5">
             {BARS.map((height, i) => (
@@ -93,7 +93,7 @@ export function DashboardMockup() {
         transition={{ duration: 0.5, delay: 0.7 }}
         className="absolute -bottom-2 right-4 hidden items-center gap-2 rounded-xl border bg-card p-2.5 shadow-lg sm:flex"
       >
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary/15 text-secondary">
+        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-green-100 text-green-700">
           <Users className="h-3.5 w-3.5" />
         </div>
         <div className="text-xs font-medium">12 new admissions</div>

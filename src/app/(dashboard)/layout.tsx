@@ -6,6 +6,7 @@ import { signOut } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { PlatformSuspendedNotice } from "@/components/portal/subscription-locked-notice";
 
 export default async function DashboardLayout({
   children,
@@ -23,13 +24,21 @@ export default async function DashboardLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, is_active, schools(name, logo_url, primary_color)")
+    .select(
+      "full_name, role, is_active, schools(name, logo_url, primary_color, platform_suspended_at, platform_suspension_reason)",
+    )
     .eq("id", user.id)
     .single<{
       full_name: string;
       role: string;
       is_active: boolean;
-      schools: { name: string; logo_url: string | null; primary_color: string | null } | null;
+      schools: {
+        name: string;
+        logo_url: string | null;
+        primary_color: string | null;
+        platform_suspended_at: string | null;
+        platform_suspension_reason: string | null;
+      } | null;
     }>();
 
   if (!profile) {
@@ -82,7 +91,13 @@ export default async function DashboardLayout({
           role={profile.role}
           logoUrl={profile.schools?.logo_url}
         />
-        <main className="flex-1 bg-muted/20 p-6">{children}</main>
+        <main className="flex-1 bg-muted/20 p-6">
+          {profile.schools?.platform_suspended_at ? (
+            <PlatformSuspendedNotice reason={profile.schools.platform_suspension_reason} />
+          ) : (
+            children
+          )}
+        </main>
       </div>
     </div>
   );

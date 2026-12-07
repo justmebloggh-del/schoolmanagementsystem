@@ -45,3 +45,26 @@ export async function getCurrentSchoolId(): Promise<string | null> {
 
   return data?.school_id ?? null;
 }
+
+export interface CurrentTerm {
+  id: string;
+  name: string;
+  term_number: number;
+  academic_year_id: string;
+  academic_year: { name: string } | null;
+}
+
+// The single term flagged is_current for the signed-in user's school. RLS
+// scopes the row to the caller's tenant, so no explicit school_id filter is
+// needed here (mirrors getCurrentSchoolId/getCurrentStudent).
+export async function getCurrentTerm(): Promise<CurrentTerm | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("terms")
+    .select("id, name, term_number, academic_year_id, academic_year:academic_year_id(name)")
+    .eq("is_current", true)
+    .is("deleted_at", null)
+    .maybeSingle<CurrentTerm>();
+
+  return data ?? null;
+}

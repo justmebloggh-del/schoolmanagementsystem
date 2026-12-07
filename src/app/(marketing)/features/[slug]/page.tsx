@@ -12,7 +12,7 @@ import {
 } from "@/lib/marketing/features-data";
 
 const STATUS_BADGE_CLASS: Record<FeatureStatus, string> = {
-  live: "bg-secondary/15 text-secondary",
+  live: "bg-green-100 text-green-700",
   partial: "bg-accent/15 text-accent",
   planned: "bg-muted text-muted-foreground",
 };
@@ -84,7 +84,7 @@ export default async function FeatureDetailPage({
         <ul className="mt-4 space-y-3">
           {feature.bullets.map((bullet) => (
             <li key={bullet} className="flex items-start gap-2.5 text-sm">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-700" />
               <span>{bullet}</span>
             </li>
           ))}

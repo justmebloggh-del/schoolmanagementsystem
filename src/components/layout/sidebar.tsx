@@ -37,13 +37,13 @@ export function Sidebar() {
     <motion.aside
       animate={{ width: collapsed ? 72 : 260 }}
       transition={{ duration: 0.2, ease: "easeInOut" }}
-      className="sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-background lg:flex"
+      className="sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar lg:flex"
     >
       <NavList collapsed={collapsed} />
       <button
         type="button"
         onClick={() => setCollapsed(!collapsed)}
-        className="flex items-center justify-center gap-2 border-t py-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="flex min-h-11 items-center justify-center gap-2 border-t border-green-800 bg-sidebar py-3 text-sm text-green-100 hover:bg-green-800 hover:text-white"
       >
         {collapsed ? (
           <ChevronsRight className="h-4 w-4" />

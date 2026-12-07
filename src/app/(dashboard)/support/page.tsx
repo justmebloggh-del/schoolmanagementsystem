@@ -40,6 +40,7 @@ export default function SupportPage() {
             </p>
             <Button
               variant="outline"
+              nativeButton={false}
               render={<a href="mailto:support@gaffer.app" />}
             >
               support@gaffer.app
@@ -58,6 +59,7 @@ export default function SupportPage() {
             </p>
             <Button
               variant="outline"
+              nativeButton={false}
               render={<a href="mailto:feedback@gaffer.app?subject=Feedback" />}
             >
               feedback@gaffer.app

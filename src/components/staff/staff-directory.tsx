@@ -29,11 +29,14 @@ export async function StaffDirectory({
   roleFilter,
   activeTab,
   emptyMessage,
+  extraQuery = "",
 }: {
   basePath: string;
   roleFilter?: Role[];
   activeTab: "active" | "deactivated";
   emptyMessage: string;
+  /** Extra query params to keep on the tab links, e.g. "&group=teaching". */
+  extraQuery?: string;
 }) {
   const supabase = await createClient();
   let query = supabase
@@ -50,8 +53,8 @@ export async function StaffDirectory({
   const { data: staff } = await query.returns<StaffRow[]>();
 
   const tabs = [
-    { value: "active", label: "Active", href: `${basePath}?tab=active` },
-    { value: "deactivated", label: "Deactivated", href: `${basePath}?tab=deactivated` },
+    { value: "active", label: "Active", href: `${basePath}?tab=active${extraQuery}` },
+    { value: "deactivated", label: "Deactivated", href: `${basePath}?tab=deactivated${extraQuery}` },
   ];
 
   return (

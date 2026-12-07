@@ -9,6 +9,9 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { ROLE_LABELS } from "@/lib/roles";
 import type { Role } from "@/types/database";
 import { ResetPasswordButton } from "@/components/provisioning/provisioning-ui";
+import { SignatureUpload } from "@/components/dashboard/signature-upload";
+import { updateStaffSignatureAction } from "@/features/staff-signature/actions";
+import { getCurrentSchoolId } from "@/features/portal/queries";
 import { DeactivateButton } from "./deactivate-button";
 
 interface StaffDetail {
@@ -20,6 +23,7 @@ interface StaffDetail {
   job_title: string | null;
   department: string | null;
   employment_date: string | null;
+  signature_url: string | null;
   is_active: boolean;
   deleted_at: string | null;
 }
@@ -32,11 +36,16 @@ export default async function StaffDetailPage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: staff } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, phone, role, job_title, department, employment_date, is_active, deleted_at")
-    .eq("id", id)
-    .single<StaffDetail>();
+  const [{ data: staff }, schoolId] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select(
+        "id, full_name, email, phone, role, job_title, department, employment_date, signature_url, is_active, deleted_at",
+      )
+      .eq("id", id)
+      .single<StaffDetail>(),
+    getCurrentSchoolId(),
+  ]);
 
   if (!staff) {
     notFound();
@@ -101,6 +110,22 @@ export default async function StaffDetailPage({
           />
         </CardContent>
       </Card>
+
+      {schoolId && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Signature</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SignatureUpload
+              path={`${schoolId}/staff/${staff.id}`}
+              currentUrl={staff.signature_url}
+              label="Scanned signature"
+              onUploaded={(url) => updateStaffSignatureAction(staff.id, url)}
+            />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

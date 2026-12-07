@@ -16,6 +16,7 @@ export async function createSubjectAction(
     name: formData.get("name"),
     code: formData.get("code") || undefined,
     teacherId: formData.get("teacherId") || undefined,
+    stages: formData.getAll("stages"),
   });
 
   if (!parsed.success) {
@@ -27,6 +28,7 @@ export async function createSubjectAction(
     name: parsed.data.name,
     code: parsed.data.code || null,
     teacher_id: parsed.data.teacherId || null,
+    stages: parsed.data.stages ?? [],
   });
 
   if (error) {
@@ -46,6 +48,7 @@ export async function updateSubjectAction(
     name: formData.get("name"),
     code: formData.get("code") || undefined,
     teacherId: formData.get("teacherId") || undefined,
+    stages: formData.getAll("stages"),
   });
 
   if (!parsed.success) {
@@ -59,6 +62,7 @@ export async function updateSubjectAction(
       name: parsed.data.name,
       code: parsed.data.code || null,
       teacher_id: parsed.data.teacherId || null,
+      stages: parsed.data.stages ?? [],
     })
     .eq("id", subjectId);
 
@@ -70,8 +74,20 @@ export async function updateSubjectAction(
   return {};
 }
 
+// Subjects with recorded scores can't be deleted — untick all stages to
+// retire it instead (keeps historical report cards intact).
 export async function deleteSubjectAction(subjectId: string) {
   const supabase = await createClient();
+
+  const { count: scoreCount } = await supabase
+    .from("subject_scores")
+    .select("id", { count: "exact", head: true })
+    .eq("subject_id", subjectId);
+
+  if ((scoreCount ?? 0) > 0) {
+    throw new Error("Subjects with recorded scores can't be deleted — untick all stages to retire it instead.");
+  }
+
   const { error } = await supabase
     .from("subjects")
     .update({ deleted_at: new Date().toISOString() })

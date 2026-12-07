@@ -130,8 +130,8 @@ export function ModulePreviews() {
                   <div className="text-2xl font-semibold text-primary">96%</div>
                   <div className="text-xs text-muted-foreground">Attendance rate</div>
                 </div>
-                <div className="rounded-lg bg-secondary/5 p-4 text-center">
-                  <div className="text-2xl font-semibold text-secondary">GHS 82,400</div>
+                <div className="rounded-lg bg-green-100 p-4 text-center">
+                  <div className="text-2xl font-semibold text-green-700">GHS 82,400</div>
                   <div className="text-xs text-muted-foreground">Fees collected</div>
                 </div>
                 <div className="rounded-lg bg-accent/5 p-4 text-center">

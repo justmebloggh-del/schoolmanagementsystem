@@ -44,7 +44,7 @@ export function Topbar({
   return (
     <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background px-4 py-2.5">
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent side="left" className="w-72 p-0">
+        <SheetContent side="left" className="w-72 border-0 bg-sidebar p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <NavList onNavigate={() => setMobileNavOpen(false)} />
         </SheetContent>

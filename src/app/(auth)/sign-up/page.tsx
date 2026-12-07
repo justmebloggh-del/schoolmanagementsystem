@@ -70,9 +70,9 @@ export default function SignUpPage() {
         <button
           type="button"
           onClick={() => setMode("join")}
-          className="flex w-full items-center gap-4 rounded-lg border bg-background p-4 text-left transition-colors hover:border-secondary hover:bg-secondary/5"
+          className="flex w-full items-center gap-4 rounded-lg border bg-background p-4 text-left transition-colors hover:border-secondary hover:bg-green-100"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary/10 text-secondary">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
             <KeyRound className="h-5 w-5" />
           </div>
           <div>
@@ -122,7 +122,7 @@ function CreateSchoolForm() {
   const [isPending, startTransition] = useTransition();
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { schoolName: "", fullName: "", email: "", password: "" },
+    defaultValues: { schoolName: "", fullName: "", email: "", password: "", referralCode: "" },
   });
 
   function onSubmit(values: SignUpInput) {
@@ -187,6 +187,19 @@ function CreateSchoolForm() {
               <FormLabel>Password</FormLabel>
               <FormControl>
                 <Input type="password" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="referralCode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Referral code (optional)</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g. 8732FE72" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

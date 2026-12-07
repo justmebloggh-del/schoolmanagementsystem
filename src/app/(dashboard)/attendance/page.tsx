@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { CalendarCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -67,6 +69,17 @@ export default async function AttendancePage({
       <PageHeader
         title="Attendance"
         description="Mark daily attendance for a class."
+        actions={
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={
+              <Link href="/attendance/term-totals">
+                <CalendarCheck className="h-4 w-4" /> Term totals
+              </Link>
+            }
+          />
+        }
       />
 
       <Card>

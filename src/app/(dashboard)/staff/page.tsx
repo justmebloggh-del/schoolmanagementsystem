@@ -3,20 +3,22 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StaffAccountDialog } from "@/components/provisioning/provisioning-ui";
 import { StaffDirectory } from "@/components/staff/staff-directory";
+import { TEACHING_ROLES } from "@/lib/roles";
 
 export default async function StaffPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; group?: string }>;
 }) {
-  const { tab } = await searchParams;
+  const { tab, group } = await searchParams;
+  const teaching = group === "teaching";
   const activeTab = tab === "deactivated" ? "deactivated" : "active";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
-        title="Staff"
-        description="Everyone approved to work in your school's workspace."
+        title={teaching ? "Teachers" : "Staff"}
+        description={teaching ? "Teaching staff, filtered from your staff directory." : "Everyone approved to work in your school's workspace."}
         actions={
           <StaffAccountDialog
             trigger={
@@ -29,9 +31,13 @@ export default async function StaffPage({
       />
       <StaffDirectory
         basePath="/staff"
+        roleFilter={teaching ? TEACHING_ROLES : undefined}
+        extraQuery={teaching ? "&group=teaching" : ""}
         activeTab={activeTab}
         emptyMessage={
-          activeTab === "active"
+          teaching
+            ? activeTab === "active" ? "No teachers yet. They appear here once approved as a Teacher or Class Teacher." : "No deactivated teachers."
+            : activeTab === "active"
             ? "No staff yet. Share your join code from Settings to invite them."
             : "No deactivated staff."
         }

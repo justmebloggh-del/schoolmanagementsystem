@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { checkStudentLimit } from "@/features/billing/limits";
 import { classSchema, studentSchema } from "./validations";
 
 export interface ActionState {
@@ -77,6 +78,75 @@ export async function updateClassAction(
   return {};
 }
 
+// Classes with scoring/attendance history (or currently enrolled students)
+// can't be deleted — old report cards and registers depend on the row.
+// Rename instead.
+export async function deleteClassAction(classId: string) {
+  const supabase = await createClient();
+
+  const [{ count: scoreCount }, { count: attendanceCount }, { count: termAttendanceCount }, { count: studentCount }] =
+    await Promise.all([
+      supabase.from("subject_scores").select("id", { count: "exact", head: true }).eq("class_id", classId),
+      supabase.from("attendance_records").select("id", { count: "exact", head: true }).eq("class_id", classId),
+      supabase
+        .from("student_term_attendance")
+        .select("id", { count: "exact", head: true })
+        .eq("class_id", classId),
+      supabase.from("students").select("id", { count: "exact", head: true }).eq("class_id", classId),
+    ]);
+
+  if ((scoreCount ?? 0) > 0 || (attendanceCount ?? 0) > 0 || (termAttendanceCount ?? 0) > 0) {
+    throw new Error("Classes with recorded scores or attendance can't be deleted — rename it instead.");
+  }
+  if ((studentCount ?? 0) > 0) {
+    throw new Error("Move or withdraw the students in this class before deleting it.");
+  }
+
+  const { error } = await supabase
+    .from("classes")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", classId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  revalidatePath("/classes");
+}
+
+// Swaps sort_order with the adjacent class in the current (sort_order, name)
+// ordering — a lightweight reorder with no drag-and-drop dependency.
+export async function reorderClassAction(classId: string, direction: "up" | "down") {
+  const supabase = await createClient();
+  const { data: classes } = await supabase
+    .from("classes")
+    .select("id, sort_order")
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true })
+    .returns<{ id: string; sort_order: number }[]>();
+
+  if (!classes) return;
+
+  const index = classes.findIndex((c) => c.id === classId);
+  const swapIndex = direction === "up" ? index - 1 : index + 1;
+  if (index === -1 || swapIndex < 0 || swapIndex >= classes.length) return;
+
+  const current = classes[index];
+  const swapWith = classes[swapIndex];
+
+  const [{ error: error1 }, { error: error2 }] = await Promise.all([
+    supabase.from("classes").update({ sort_order: swapWith.sort_order }).eq("id", current.id),
+    supabase.from("classes").update({ sort_order: current.sort_order }).eq("id", swapWith.id),
+  ]);
+
+  if (error1 || error2) {
+    throw new Error(error1?.message ?? error2?.message ?? "Could not reorder classes");
+  }
+
+  revalidatePath("/classes");
+}
+
 export async function createStudentAction(
   _prevState: ActionState,
   formData: FormData,
@@ -97,6 +167,11 @@ export async function createStudentAction(
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  }
+
+  const limitCheck = await checkStudentLimit();
+  if (limitCheck.error) {
+    return { error: limitCheck.error };
   }
 
   const {
@@ -321,4 +396,59 @@ export async function withdrawStudentAction(studentId: string) {
 
   revalidatePath("/students");
   revalidatePath(`/students/${studentId}`);
+}
+
+export interface PaletteResult {
+  kind: "student" | "staff" | "class";
+  id: string;
+  label: string;
+  sub: string | null;
+  href: string;
+}
+
+/** Cmd/Ctrl+K palette: students, staff and classes in one round trip. */
+export async function searchEverythingAction(query: string): Promise<PaletteResult[]> {
+  const q = query.trim().replace(/[%,()]/g, " ");
+  if (q.length < 2) return [];
+  const supabase = await createClient();
+  const [students, staff, classes] = await Promise.all([
+    supabase
+      .from("students")
+      .select("id, first_name, last_name, student_code, classes(name)")
+      .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,student_code.ilike.%${q}%`)
+      .limit(5)
+      .returns<{ id: string; first_name: string; last_name: string; student_code: string; classes: { name: string } | null }[]>(),
+    supabase
+      .from("profiles")
+      .select("id, full_name, role")
+      .ilike("full_name", `%${q}%`)
+      .not("role", "in", "(student,parent,super_admin)")
+      .limit(4)
+      .returns<{ id: string; full_name: string | null; role: string }[]>(),
+    supabase.from("classes").select("id, name, level").ilike("name", `%${q}%`).limit(3).returns<{ id: string; name: string; level: string | null }[]>(),
+  ]);
+
+  return [
+    ...(students.data ?? []).map((s) => ({
+      kind: "student" as const,
+      id: s.id,
+      label: `${s.first_name} ${s.last_name}`,
+      sub: [s.student_code, s.classes?.name].filter(Boolean).join(" · "),
+      href: `/students/${s.id}`,
+    })),
+    ...(staff.data ?? []).map((p) => ({
+      kind: "staff" as const,
+      id: p.id,
+      label: p.full_name ?? "Unnamed",
+      sub: p.role.replace(/_/g, " "),
+      href: `/staff/${p.id}`,
+    })),
+    ...(classes.data ?? []).map((c) => ({
+      kind: "class" as const,
+      id: c.id,
+      label: c.name,
+      sub: c.level,
+      href: "/classes",
+    })),
+  ];
 }

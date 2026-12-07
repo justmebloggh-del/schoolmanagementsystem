@@ -3,13 +3,18 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { JoinCodeCard } from "./join-code-card";
 import { ApplyLinkCard } from "./apply-link-card";
 import { BrandingCard } from "./branding-card";
 import { PendingMembers } from "./pending-members";
+import { AcademicTermsCard, type AcademicYearSummary } from "./academic-terms-card";
+import { GradingScalesCard } from "./grading-scales-card";
+import { SchoolProfileCard } from "./school-profile-card";
+import { LoginAccountsCard } from "./login-accounts-card";
 import { ADMIN_ROLES } from "@/lib/roles";
-import type { Role } from "@/types/database";
+import type { GradingBand, Role } from "@/types/database";
 
 const ACTION_VERB: Record<string, string> = {
   INSERT: "added",
@@ -35,7 +40,7 @@ export default async function SettingsPage() {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "role, school_id, schools(name, slug, join_code, subscription_plan, logo_url, primary_color)",
+      "role, school_id, schools(name, slug, join_code, subscription_plan, logo_url, primary_color, motto, head_kg_primary_name, head_kg_primary_title, head_jhs_name, head_jhs_title, head_kg_primary_signature_url, head_jhs_signature_url, admission_number_prefix)",
     )
     .eq("id", user.id)
     .single<{
@@ -48,6 +53,14 @@ export default async function SettingsPage() {
         subscription_plan: string;
         logo_url: string | null;
         primary_color: string | null;
+        motto: string | null;
+        head_kg_primary_name: string | null;
+        head_kg_primary_title: string;
+        head_jhs_name: string | null;
+        head_jhs_title: string;
+        head_kg_primary_signature_url: string | null;
+        head_jhs_signature_url: string | null;
+        admission_number_prefix: string;
       } | null;
     }>();
 
@@ -79,9 +92,58 @@ export default async function SettingsPage() {
         >()
     : { data: [] };
 
+  const AUTH_EVENT_LABEL: Record<string, string> = {
+    login: "signed in",
+    logout: "signed out",
+    failed_login: "had a failed sign-in attempt",
+    signup_attempt: "created an account",
+    mfa_enabled: "enabled two-factor authentication",
+    mfa_disabled: "disabled two-factor authentication",
+  };
+
+  const { data: authActivity } = isAdmin
+    ? await supabase
+        .from("auth_events")
+        .select("id, event_type, email, ip, created_at, actor:profiles(full_name)")
+        .order("created_at", { ascending: false })
+        .limit(20)
+        .returns<
+          { id: string; event_type: string; email: string | null; ip: string | null; created_at: string; actor: { full_name: string } | null }[]
+        >()
+    : { data: [] };
+
+  const { data: academicYearsRaw } = isAdmin
+    ? await supabase
+        .from("academic_years")
+        .select("id, name, starts_on, ends_on, terms(id, academic_year_id, name, term_number, starts_on, ends_on, is_current)")
+        .is("deleted_at", null)
+        .order("starts_on", { ascending: false })
+        .returns<AcademicYearSummary[]>()
+    : { data: [] };
+
+  const { data: gradingScales } = isAdmin
+    ? await supabase
+        .from("grading_scales")
+        .select("scale_type, bands")
+        .returns<{ scale_type: "kg_primary" | "jhs"; bands: GradingBand[] }[]>()
+    : { data: [] };
+
+  const kgPrimaryBands = gradingScales?.find((s) => s.scale_type === "kg_primary")?.bands ?? [];
+  const jhsBands = gradingScales?.find((s) => s.scale_type === "jhs")?.bands ?? [];
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Settings" description={profile?.schools?.name} />
+      <PageHeader
+        title="Settings"
+        description={profile?.schools?.name}
+        actions={
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/settings/security">Security</Link>}
+          />
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -107,8 +169,27 @@ export default async function SettingsPage() {
           schoolId={profile.school_id}
           currentLogoUrl={profile.schools?.logo_url ?? null}
           currentColor={profile.schools?.primary_color ?? "#0F4C81"}
+          headKgPrimarySignatureUrl={profile.schools?.head_kg_primary_signature_url ?? null}
+          headJhsSignatureUrl={profile.schools?.head_jhs_signature_url ?? null}
         />
       )}
+
+      {isAdmin && (
+        <SchoolProfileCard
+          motto={profile?.schools?.motto ?? null}
+          headKgPrimaryName={profile?.schools?.head_kg_primary_name ?? null}
+          headKgPrimaryTitle={profile?.schools?.head_kg_primary_title ?? "Headteacher"}
+          headJhsName={profile?.schools?.head_jhs_name ?? null}
+          headJhsTitle={profile?.schools?.head_jhs_title ?? "Headmaster"}
+          admissionNumberPrefix={profile?.schools?.admission_number_prefix ?? "STU-"}
+        />
+      )}
+
+      {isAdmin && <AcademicTermsCard academicYears={academicYearsRaw ?? []} />}
+
+      {isAdmin && <GradingScalesCard kgPrimaryBands={kgPrimaryBands} jhsBands={jhsBands} />}
+
+      {isAdmin && <LoginAccountsCard />}
 
       {isAdmin && (
         <Card>
@@ -159,6 +240,42 @@ export default async function SettingsPage() {
             ) : (
               <p className="py-6 text-center text-sm text-muted-foreground">
                 No activity recorded yet.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {isAdmin && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent sign-in activity</CardTitle>
+            <CardDescription>
+              Sign-ins, sign-outs, and failed attempts across your school&apos;s staff.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {authActivity && authActivity.length > 0 ? (
+              <ul className="divide-y text-sm">
+                {authActivity.map((entry) => (
+                  <li key={entry.id} className="flex items-center justify-between py-2">
+                    <span>
+                      <span className="font-medium">
+                        {entry.actor?.full_name ?? entry.email ?? "Unknown"}
+                      </span>{" "}
+                      <span className="text-muted-foreground">
+                        {AUTH_EVENT_LABEL[entry.event_type] ?? entry.event_type}
+                      </span>
+                    </span>
+                    <span className="text-muted-foreground">
+                      {new Date(entry.created_at).toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No sign-in activity recorded yet.
               </p>
             )}
           </CardContent>

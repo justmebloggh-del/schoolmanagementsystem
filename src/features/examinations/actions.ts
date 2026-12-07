@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { examSchema, saveResultsSchema, type SaveResultsInput } from "./validations";
+import { examSchema, saveSubjectScoresSchema, type SaveSubjectScoresInput } from "./validations";
 
 export interface ActionState {
   error?: string;
@@ -12,8 +12,7 @@ function parseExamForm(formData: FormData) {
   return examSchema.safeParse({
     name: formData.get("name"),
     classId: formData.get("classId"),
-    examType: formData.get("examType"),
-    term: formData.get("term") || undefined,
+    termId: formData.get("termId") || undefined,
     examDate: formData.get("examDate") || undefined,
     attachmentPath: formData.get("attachmentPath") || undefined,
   });
@@ -33,8 +32,7 @@ export async function createExamAction(
   const { error } = await supabase.from("exams").insert({
     name: parsed.data.name,
     class_id: parsed.data.classId,
-    exam_type: parsed.data.examType,
-    term: parsed.data.term || null,
+    term_id: parsed.data.termId || null,
     exam_date: parsed.data.examDate || null,
     attachment_path: parsed.data.attachmentPath || null,
   });
@@ -64,8 +62,7 @@ export async function updateExamAction(
     .update({
       name: parsed.data.name,
       class_id: parsed.data.classId,
-      exam_type: parsed.data.examType,
-      term: parsed.data.term || null,
+      term_id: parsed.data.termId || null,
       exam_date: parsed.data.examDate || null,
       ...(parsed.data.attachmentPath
         ? { attachment_path: parsed.data.attachmentPath }
@@ -78,49 +75,48 @@ export async function updateExamAction(
   }
 
   revalidatePath("/examinations");
-  revalidatePath(`/examinations/${examId}`);
   return {};
 }
 
-export async function deleteExamAction(examId: string) {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("exams")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", examId);
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  revalidatePath("/examinations");
-}
-
-export async function saveResultsAction(input: SaveResultsInput): Promise<ActionState> {
-  const parsed = saveResultsSchema.safeParse(input);
+// Bulk upsert of GES SBA scores for one class+subject+term. Class-work
+// totals/scaling/final score are computed by the subject_scores DB trigger,
+// never set here — this only writes the raw entered values.
+export async function saveSubjectScoresAction(
+  input: SaveSubjectScoresInput,
+): Promise<ActionState> {
+  const parsed = saveSubjectScoresSchema.safeParse(input);
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const rows = parsed.data.entries.map((entry) => ({
-    exam_id: parsed.data.examId,
-    student_id: entry.studentId,
+    term_id: parsed.data.termId,
+    class_id: parsed.data.classId,
     subject_id: parsed.data.subjectId,
-    score: entry.score,
-    max_score: parsed.data.maxScore,
-    remarks: entry.remarks || null,
+    student_id: entry.studentId,
+    class_score_1: entry.classScore1 ?? null,
+    class_score_2: entry.classScore2 ?? null,
+    class_score_3: entry.classScore3 ?? null,
+    class_score_4: entry.classScore4 ?? null,
+    exam_score: entry.examScore ?? null,
+    recorded_by: user?.id ?? null,
   }));
 
   const { error } = await supabase
-    .from("exam_results")
-    .upsert(rows, { onConflict: "exam_id,student_id,subject_id" });
+    .from("subject_scores")
+    .upsert(rows, { onConflict: "term_id,student_id,subject_id" });
 
   if (error) {
     return { error: error.message };
   }
 
-  revalidatePath(`/examinations/${parsed.data.examId}`);
+  revalidatePath("/examinations/scores");
+  revalidatePath("/report-cards");
   return {};
 }

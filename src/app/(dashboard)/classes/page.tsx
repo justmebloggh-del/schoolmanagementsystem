@@ -12,16 +12,23 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { SeedGhanaDefaultsButton } from "@/components/dashboard/seed-ghana-defaults-button";
 import { TEACHING_ROLES } from "@/lib/roles";
 import { ClassFormDialog } from "./class-form-dialog";
+import { DeleteClassButton } from "./delete-class-button";
+import { ReorderClassButtons } from "./reorder-class-buttons";
 
 export default async function ClassesPage() {
   const supabase = await createClient();
   const [{ data: classes }, { data: teachers }] = await Promise.all([
     supabase
       .from("classes")
-      .select("id, name, level, stream, capacity, class_teacher_id, teacher:class_teacher_id(full_name), students(count)")
-      .order("name")
+      .select(
+        "id, name, level, stream, capacity, sort_order, class_teacher_id, teacher:class_teacher_id(full_name), students(count)",
+      )
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true })
       .returns<
         {
           id: string;
@@ -29,6 +36,7 @@ export default async function ClassesPage() {
           level: string | null;
           stream: string | null;
           capacity: number | null;
+          sort_order: number;
           class_teacher_id: string | null;
           teacher: { full_name: string } | null;
           students: { count: number }[];
@@ -66,17 +74,25 @@ export default async function ClassesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10" />
                   <TableHead>Name</TableHead>
                   <TableHead>Level</TableHead>
                   <TableHead>Stream</TableHead>
                   <TableHead>Class teacher</TableHead>
                   <TableHead>Students</TableHead>
-                  <TableHead className="w-10" />
+                  <TableHead className="w-20" />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {classes.map((c) => (
+                {classes.map((c, i) => (
                   <TableRow key={c.id}>
+                    <TableCell>
+                      <ReorderClassButtons
+                        classId={c.id}
+                        isFirst={i === 0}
+                        isLast={i === classes.length - 1}
+                      />
+                    </TableCell>
                     <TableCell className="font-medium">
                       <Link href={`/classes/${c.id}`} className="hover:underline">
                         {c.name}
@@ -87,30 +103,36 @@ export default async function ClassesPage() {
                     <TableCell>{c.teacher?.full_name ?? "—"}</TableCell>
                     <TableCell>{c.students?.[0]?.count ?? 0}</TableCell>
                     <TableCell>
-                      <ClassFormDialog
-                        classId={c.id}
-                        teachers={teachers ?? []}
-                        defaultValues={{
-                          name: c.name,
-                          level: c.level,
-                          stream: c.stream,
-                          classTeacherId: c.class_teacher_id,
-                        }}
-                        trigger={
-                          <Button variant="ghost" size="icon-sm">
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                        }
-                      />
+                      <div className="flex items-center">
+                        <ClassFormDialog
+                          classId={c.id}
+                          teachers={teachers ?? []}
+                          defaultValues={{
+                            name: c.name,
+                            level: c.level,
+                            stream: c.stream,
+                            classTeacherId: c.class_teacher_id,
+                          }}
+                          trigger={
+                            <Button variant="ghost" size="icon-sm">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                          }
+                        />
+                        <DeleteClassButton classId={c.id} className={c.name} />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              No classes yet. Create one to start admitting students.
-            </p>
+            <div className="flex flex-col items-center gap-3 py-10 text-center">
+              <p className="text-sm text-muted-foreground">
+                No classes yet. Create one, or start from the standard Ghanaian classes.
+              </p>
+              <SeedGhanaDefaultsButton />
+            </div>
           )}
         </CardContent>
       </Card>

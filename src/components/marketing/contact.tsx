@@ -60,7 +60,7 @@ export function Contact() {
           <CardContent className="pt-6">
             {submitted ? (
               <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <CheckCircle2 className="h-10 w-10 text-secondary" />
+                <CheckCircle2 className="h-10 w-10 text-green-700" />
                 <p className="font-medium">Thanks — we&apos;ve received your request.</p>
                 <p className="text-sm text-muted-foreground">
                   We&apos;ll email you shortly to schedule a time.

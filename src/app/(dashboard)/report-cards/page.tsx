@@ -1,25 +1,14 @@
+import Link from "next/link";
+import { NotebookPen } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { PageHeader } from "@/components/dashboard/page-header";
-import type { ExamType } from "@/types/database";
-
-const TYPE_LABEL: Record<ExamType, string> = {
-  quiz: "Quiz",
-  test: "Test",
-  midterm: "Midterm",
-  final: "Final",
-  other: "Other",
-};
+import { getCurrentTerm } from "@/features/portal/queries";
+import { getReportCardData } from "@/features/report-cards/queries";
+import { ReportCard } from "./report-card";
+import { PrintButton } from "@/app/student/results/print-button";
 
 const SELECT_CLASS =
   "h-9 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
@@ -27,16 +16,22 @@ const SELECT_CLASS =
 export default async function ReportCardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ classId?: string; studentId?: string }>;
+  searchParams: Promise<{ classId?: string; studentId?: string; termId?: string }>;
 }) {
-  const { classId, studentId } = await searchParams;
+  const { classId, studentId, termId: termIdParam } = await searchParams;
   const supabase = await createClient();
+  const currentTerm = await getCurrentTerm();
+  const termId = termIdParam ?? currentTerm?.id ?? "";
 
-  const { data: classes } = await supabase
-    .from("classes")
-    .select("id, name")
-    .order("name")
-    .returns<{ id: string; name: string }[]>();
+  const [{ data: classes }, { data: terms }] = await Promise.all([
+    supabase.from("classes").select("id, name").order("name").returns<{ id: string; name: string }[]>(),
+    supabase
+      .from("terms")
+      .select("id, name")
+      .is("deleted_at", null)
+      .order("starts_on", { ascending: false })
+      .returns<{ id: string; name: string }[]>(),
+  ]);
 
   let students: { id: string; first_name: string; last_name: string }[] = [];
   if (classId) {
@@ -45,86 +40,47 @@ export default async function ReportCardsPage({
       .select("id, first_name, last_name")
       .eq("class_id", classId)
       .eq("status", "active")
-      .order("last_name");
+      .order("last_name")
+      .returns<{ id: string; first_name: string; last_name: string }[]>();
     students = data ?? [];
   }
 
-  const student = students.find((s) => s.id === studentId);
-
-  let examGroups: {
-    examId: string;
-    examName: string;
-    examType: ExamType;
-    term: string | null;
-    rows: { subject: string; score: number; maxScore: number; remarks: string | null }[];
-  }[] = [];
-
-  if (studentId) {
-    const { data: results } = await supabase
-      .from("exam_results")
-      .select(
-        "score, max_score, remarks, exam:exam_id(id, name, exam_type, term, exam_date), subject:subject_id(name)",
-      )
-      .eq("student_id", studentId)
-      .returns<
-        {
-          score: number;
-          max_score: number;
-          remarks: string | null;
-          exam: {
-            id: string;
-            name: string;
-            exam_type: ExamType;
-            term: string | null;
-            exam_date: string | null;
-          } | null;
-          subject: { name: string } | null;
-        }[]
-      >();
-
-    const groups = new Map<string, (typeof examGroups)[number]>();
-    for (const r of results ?? []) {
-      if (!r.exam) continue;
-      let group = groups.get(r.exam.id);
-      if (!group) {
-        group = {
-          examId: r.exam.id,
-          examName: r.exam.name,
-          examType: r.exam.exam_type,
-          term: r.exam.term,
-          rows: [],
-        };
-        groups.set(r.exam.id, group);
-      }
-      group.rows.push({
-        subject: r.subject?.name ?? "—",
-        score: r.score,
-        maxScore: r.max_score,
-        remarks: r.remarks,
-      });
-    }
-    examGroups = [...groups.values()];
-  }
+  const reportCard =
+    studentId && termId ? await getReportCardData({ studentId, termId }) : null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title="Report Cards"
-        description="Per-student results across every exam, drawn from the Examinations module."
+        description="GES-style terminal report cards, drawn from scores, attendance, and remarks."
+        actions={
+          classId ? (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={
+                  <Link href={`/report-cards/remarks?classId=${classId}&termId=${termId}`}>
+                    <NotebookPen className="h-4 w-4" /> Remarks &amp; conduct
+                  </Link>
+                }
+              />
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={<Link href={`/report-cards/class?classId=${classId}&termId=${termId}`}>Print whole class</Link>}
+              />
+            </div>
+          ) : undefined
+        }
       />
 
-      <Card>
+      <Card className="print:hidden">
         <CardContent className="pt-6">
           <form action="/report-cards" className="flex flex-wrap items-end gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="classId">Class</Label>
-              <select
-                id="classId"
-                name="classId"
-                defaultValue={classId ?? ""}
-                required
-                className={SELECT_CLASS}
-              >
+              <select id="classId" name="classId" defaultValue={classId ?? ""} required className={SELECT_CLASS}>
                 <option value="" disabled>
                   Select a class
                 </option>
@@ -144,7 +100,7 @@ export default async function ReportCardsPage({
                   defaultValue={studentId ?? ""}
                   className={SELECT_CLASS}
                 >
-                  <option value="">All — pick a student</option>
+                  <option value="">Pick a student</option>
                   {students.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.first_name} {s.last_name}
@@ -153,6 +109,19 @@ export default async function ReportCardsPage({
                 </select>
               </div>
             ) : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="termId">Term</Label>
+              <select id="termId" name="termId" defaultValue={termId} required className={SELECT_CLASS}>
+                <option value="" disabled>
+                  Select a term
+                </option>
+                {(terms ?? []).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Button type="submit" variant="outline">
               View
             </Button>
@@ -160,64 +129,20 @@ export default async function ReportCardsPage({
         </CardContent>
       </Card>
 
-      {student && examGroups.length > 0 ? (
-        examGroups.map((group) => {
-          const total = group.rows.reduce((sum, r) => sum + r.score, 0);
-          const totalMax = group.rows.reduce((sum, r) => sum + r.maxScore, 0);
-          const pct = totalMax > 0 ? Math.round((total / totalMax) * 100) : 0;
-          return (
-            <Card key={group.examId}>
-              <CardHeader>
-                <CardTitle>
-                  {group.examName} · {TYPE_LABEL[group.examType]}
-                  {group.term ? ` · ${group.term}` : ""}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Score</TableHead>
-                      <TableHead>Out of</TableHead>
-                      <TableHead>%</TableHead>
-                      <TableHead>Remarks</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {group.rows.map((row, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-medium">{row.subject}</TableCell>
-                        <TableCell>{row.score}</TableCell>
-                        <TableCell>{row.maxScore}</TableCell>
-                        <TableCell>
-                          {row.maxScore > 0
-                            ? `${Math.round((row.score / row.maxScore) * 100)}%`
-                            : "—"}
-                        </TableCell>
-                        <TableCell>{row.remarks ?? "—"}</TableCell>
-                      </TableRow>
-                    ))}
-                    <TableRow>
-                      <TableCell className="font-semibold">Overall</TableCell>
-                      <TableCell className="font-semibold">{total}</TableCell>
-                      <TableCell className="font-semibold">{totalMax}</TableCell>
-                      <TableCell className="font-semibold">{pct}%</TableCell>
-                      <TableCell />
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          );
-        })
-      ) : student ? (
+      {reportCard ? (
+        <>
+          <div className="print:hidden">
+            <PrintButton />
+          </div>
+          <ReportCard data={reportCard} editable />
+        </>
+      ) : studentId ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          No exam results recorded for {student.first_name} {student.last_name} yet.
+          This student isn&apos;t assigned to a class, or the term couldn&apos;t be found.
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Choose a class and student above to view their report card.
+          Choose a class, student, and term above to view a report card.
         </p>
       )}
     </div>

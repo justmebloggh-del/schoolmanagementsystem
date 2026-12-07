@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { updateBrandingAction } from "@/features/branding/actions";
+import { updateHeadSignatureAction } from "@/features/school/actions";
+import { SignatureUpload } from "@/components/dashboard/signature-upload";
 
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 
@@ -15,10 +17,14 @@ export function BrandingCard({
   schoolId,
   currentLogoUrl,
   currentColor,
+  headKgPrimarySignatureUrl,
+  headJhsSignatureUrl,
 }: {
   schoolId: string;
   currentLogoUrl: string | null;
   currentColor: string;
+  headKgPrimarySignatureUrl: string | null;
+  headJhsSignatureUrl: string | null;
 }) {
   const [color, setColor] = useState(currentColor);
   const [isPending, startTransition] = useTransition();
@@ -66,12 +72,12 @@ export function BrandingCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Branding</CardTitle>
+        <CardTitle>Logo & Signatures</CardTitle>
       </CardHeader>
-      <CardContent>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Your logo and accent color appear on the admin dashboard and on the
-          student and staff portals. Only administrators can change this.
+      <CardContent className="space-y-6">
+        <p className="text-sm text-muted-foreground">
+          Your logo and accent color appear on the login page, sidebars, report cards,
+          and receipts. Only administrators can change this.
         </p>
         <form action={onSubmit} className="space-y-4">
           <div className="flex items-end gap-4">
@@ -113,6 +119,29 @@ export function BrandingCard({
             {isPending ? "Saving..." : "Save branding"}
           </Button>
         </form>
+
+        <div className="space-y-4 border-t pt-6">
+          <div>
+            <p className="text-sm font-medium">Signatures</p>
+            <p className="text-xs text-muted-foreground">
+              Shown on report cards for the pupil&apos;s section.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SignatureUpload
+              path={`${schoolId}/heads/kg_primary`}
+              currentUrl={headKgPrimarySignatureUrl}
+              label="KG & Primary head's signature"
+              onUploaded={(url) => updateHeadSignatureAction("kg_primary", url)}
+            />
+            <SignatureUpload
+              path={`${schoolId}/heads/jhs`}
+              currentUrl={headJhsSignatureUrl}
+              label="JHS head's signature"
+              onUploaded={(url) => updateHeadSignatureAction("jhs", url)}
+            />
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

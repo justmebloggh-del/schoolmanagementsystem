@@ -22,22 +22,13 @@ import {
 } from "@/components/ui/dialog";
 import { createExamAction, updateExamAction } from "@/features/examinations/actions";
 import { uploadSchoolFile } from "@/components/files/file-buttons";
-import { examTypes } from "@/features/examinations/validations";
-import type { ExamType } from "@/types/database";
-
-const TYPE_LABEL: Record<ExamType, string> = {
-  quiz: "Quiz",
-  test: "Test",
-  midterm: "Midterm",
-  final: "Final",
-  other: "Other",
-};
 
 export function ExamFormDialog({
   trigger,
   examId,
   defaultValues,
   classes,
+  terms,
   schoolId,
 }: {
   trigger: ReactElement;
@@ -45,22 +36,22 @@ export function ExamFormDialog({
   defaultValues?: {
     name: string;
     classId: string;
-    examType: ExamType;
-    term: string | null;
+    termId: string | null;
     examDate: string | null;
   };
   classes: { id: string; name: string }[];
+  terms: { id: string; name: string }[];
   schoolId: string;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [classId, setClassId] = useState(defaultValues?.classId ?? "");
-  const [examType, setExamType] = useState<string>(defaultValues?.examType ?? "other");
+  const [termId, setTermId] = useState(defaultValues?.termId ?? "");
   const isEdit = Boolean(examId);
 
   function onSubmit(formData: FormData) {
     formData.set("classId", classId);
-    formData.set("examType", examType);
+    if (termId) formData.set("termId", termId);
     const file = formData.get("file") as File | null;
     formData.delete("file");
 
@@ -89,7 +80,7 @@ export function ExamFormDialog({
         setOpen(next);
         if (next) {
           setClassId(defaultValues?.classId ?? "");
-          setExamType(defaultValues?.examType ?? "other");
+          setTermId(defaultValues?.termId ?? "");
         }
       }}
     >
@@ -124,30 +115,21 @@ export function ExamFormDialog({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label>Type</Label>
-            <Select value={examType} onValueChange={(v) => setExamType(v ?? "other")}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {examTypes.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {TYPE_LABEL[t]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="term">Term</Label>
-              <Input
-                id="term"
-                name="term"
-                placeholder="Term 1"
-                defaultValue={defaultValues?.term ?? undefined}
-              />
+              <Label>Term</Label>
+              <Select value={termId} onValueChange={(v) => setTermId(v ?? "")}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Optional" />
+                </SelectTrigger>
+                <SelectContent>
+                  {terms.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="examDate">Date</Label>

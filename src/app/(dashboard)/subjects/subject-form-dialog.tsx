@@ -22,6 +22,12 @@ import {
 } from "@/components/ui/dialog";
 import { createSubjectAction, updateSubjectAction } from "@/features/subjects/actions";
 
+const STAGES = [
+  { value: "kg", label: "KG" },
+  { value: "primary", label: "Primary" },
+  { value: "jhs", label: "JHS" },
+] as const;
+
 export function SubjectFormDialog({
   trigger,
   subjectId,
@@ -34,13 +40,19 @@ export function SubjectFormDialog({
     name: string;
     code: string | null;
     teacherId?: string | null;
+    stages?: string[];
   };
   teachers: { id: string; full_name: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [teacherId, setTeacherId] = useState(defaultValues?.teacherId ?? "");
+  const [stages, setStages] = useState<string[]>(defaultValues?.stages ?? []);
   const isEdit = Boolean(subjectId);
+
+  function toggleStage(value: string) {
+    setStages((prev) => (prev.includes(value) ? prev.filter((s) => s !== value) : [...prev, value]));
+  }
 
   function onSubmit(formData: FormData) {
     if (teacherId && teacherId !== "__unassigned__") {
@@ -65,7 +77,10 @@ export function SubjectFormDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setTeacherId(defaultValues?.teacherId ?? "");
+        if (next) {
+          setTeacherId(defaultValues?.teacherId ?? "");
+          setStages(defaultValues?.stages ?? []);
+        }
       }}
     >
       <DialogTrigger render={trigger} />
@@ -108,6 +123,24 @@ export function SubjectFormDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Stages taught</Label>
+            <div className="flex gap-4">
+              {STAGES.map((stage) => (
+                <label key={stage.value} className="flex items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    name="stages"
+                    value={stage.value}
+                    checked={stages.includes(stage.value)}
+                    onChange={() => toggleStage(stage.value)}
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  {stage.label}
+                </label>
+              ))}
+            </div>
           </div>
           <DialogFooter>
             <Button type="submit" disabled={isPending}>

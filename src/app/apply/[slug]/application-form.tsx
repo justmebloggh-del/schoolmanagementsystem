@@ -49,7 +49,7 @@ export function ApplicationForm({ slug }: { slug: string }) {
   if (submitted) {
     return (
       <div className="flex flex-col items-center gap-3 py-10 text-center">
-        <CheckCircle2 className="h-10 w-10 text-secondary" />
+        <CheckCircle2 className="h-10 w-10 text-green-700" />
         <p className="font-medium">Application submitted</p>
         <p className="text-sm text-muted-foreground">
           The school will review your application and contact you using the details

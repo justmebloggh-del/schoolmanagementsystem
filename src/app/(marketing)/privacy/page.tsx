@@ -7,8 +7,8 @@ export default function PrivacyPage() {
     <div className="mx-auto max-w-2xl px-6 py-24">
       <h1 className="text-3xl font-semibold">Privacy Policy</h1>
       <p className="mt-4 text-muted-foreground">
-        This page is a placeholder. Gaffer&apos;s Privacy Policy is being drafted with
-        legal counsel and will cover how student, guardian, and staff data is
+        Gaffer is built with the Data Protection Act, 2012 (Act 843) in mind. This page is a summary while the full Privacy Policy is finalised with
+        legal counsel. It will cover how student, guardian, and staff data is
         collected, stored, and protected before the platform accepts real school
         data in production.
       </p>

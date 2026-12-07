@@ -87,17 +87,16 @@ export default async function StudentOverviewPage() {
           }[],
         }),
     supabase
-      .from("exam_results")
-      .select("score, max_score, subject:subject_id(name), exam:exam_id(name)")
+      .from("subject_scores")
+      .select("final_score, subject:subject_id(name), term:term_id(name)")
       .eq("student_id", student.id)
-      .order("created_at", { ascending: false })
+      .order("updated_at", { ascending: false })
       .limit(5)
       .returns<
         {
-          score: number;
-          max_score: number;
+          final_score: number;
           subject: { name: string } | null;
-          exam: { name: string } | null;
+          term: { name: string } | null;
         }[]
       >(),
     supabase
@@ -223,11 +222,9 @@ export default async function StudentOverviewPage() {
                 <div key={i} className="flex items-center justify-between gap-2 text-sm">
                   <span>
                     {r.subject?.name ?? "—"}
-                    <span className="text-muted-foreground"> · {r.exam?.name ?? ""}</span>
+                    <span className="text-muted-foreground"> · {r.term?.name ?? ""}</span>
                   </span>
-                  <span className="font-medium">
-                    {r.score}/{r.max_score}
-                  </span>
+                  <span className="font-medium">{r.final_score}/100</span>
                 </div>
               ))
             ) : (

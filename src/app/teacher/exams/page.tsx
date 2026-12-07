@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ClipboardList, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -15,36 +14,32 @@ import {
 import { PageHeader } from "@/components/dashboard/page-header";
 import { getCurrentSchoolId } from "@/features/portal/queries";
 import { ExamFormDialog } from "@/app/(dashboard)/examinations/exam-form-dialog";
-import type { ExamType } from "@/types/database";
-
-const TYPE_LABEL: Record<ExamType, string> = {
-  quiz: "Quiz",
-  test: "Test",
-  midterm: "Midterm",
-  final: "Final",
-  other: "Other",
-};
 
 export default async function TeacherExamsPage() {
   const supabase = await createClient();
   const schoolId = (await getCurrentSchoolId()) ?? "";
-  const [{ data: exams }, { data: classes }] = await Promise.all([
+  const [{ data: exams }, { data: classes }, { data: terms }] = await Promise.all([
     supabase
       .from("exams")
-      .select("id, name, exam_type, term, exam_date, class:class_id(name)")
+      .select("id, name, exam_date, class:class_id(name), term:term_id(name)")
       .is("deleted_at", null)
       .order("exam_date", { ascending: false, nullsFirst: false })
       .returns<
         {
           id: string;
           name: string;
-          exam_type: ExamType;
-          term: string | null;
           exam_date: string | null;
           class: { name: string } | null;
+          term: { name: string } | null;
         }[]
       >(),
     supabase.from("classes").select("id, name").order("name").returns<{ id: string; name: string }[]>(),
+    supabase
+      .from("terms")
+      .select("id, name")
+      .is("deleted_at", null)
+      .order("starts_on", { ascending: false })
+      .returns<{ id: string; name: string }[]>(),
   ]);
 
   return (
@@ -53,15 +48,27 @@ export default async function TeacherExamsPage() {
         title="Examinations"
         description="Create assessments and enter scores; results appear in student portals instantly."
         actions={
-          <ExamFormDialog
-            classes={classes ?? []}
-            schoolId={schoolId}
-            trigger={
-              <Button>
-                <Plus className="h-4 w-4" /> New Exam
-              </Button>
-            }
-          />
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={
+                <Link href="/teacher/exams/scores">
+                  <ClipboardList className="h-4 w-4" /> Enter scores
+                </Link>
+              }
+            />
+            <ExamFormDialog
+              classes={classes ?? []}
+              terms={terms ?? []}
+              schoolId={schoolId}
+              trigger={
+                <Button>
+                  <Plus className="h-4 w-4" /> New Exam
+                </Button>
+              }
+            />
+          </div>
         }
       />
 
@@ -73,22 +80,16 @@ export default async function TeacherExamsPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Class</TableHead>
-                  <TableHead>Type</TableHead>
+                  <TableHead>Term</TableHead>
                   <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {exams.map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell className="font-medium">
-                      <Link href={`/teacher/exams/${e.id}`} className="hover:underline">
-                        {e.name}
-                      </Link>
-                    </TableCell>
+                    <TableCell className="font-medium">{e.name}</TableCell>
                     <TableCell>{e.class?.name ?? "—"}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{TYPE_LABEL[e.exam_type]}</Badge>
-                    </TableCell>
+                    <TableCell>{e.term?.name ?? "—"}</TableCell>
                     <TableCell>{e.exam_date ?? "—"}</TableCell>
                   </TableRow>
                 ))}

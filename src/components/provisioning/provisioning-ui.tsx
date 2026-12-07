@@ -230,11 +230,21 @@ export function ToggleActiveButton({
   );
 }
 
-export function StaffAccountDialog({ trigger }: { trigger: ReactElement }) {
+export function StaffAccountDialog({
+  trigger,
+  defaultRole = "teacher",
+  lockRole = false,
+  title = "New staff account",
+}: {
+  trigger: ReactElement;
+  defaultRole?: string;
+  lockRole?: boolean;
+  title?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [creds, setCreds] = useState<Credentials | null>(null);
   const [fullName, setFullName] = useState("");
-  const [role, setRole] = useState<string>("teacher");
+  const [role, setRole] = useState<string>(defaultRole);
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -245,14 +255,14 @@ export function StaffAccountDialog({ trigger }: { trigger: ReactElement }) {
         if (next) {
           setCreds(null);
           setFullName("");
-          setRole("teacher");
+          setRole(defaultRole);
         }
       }}
     >
       <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New staff account</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {creds ? (
           <CredentialsView title={fullName} creds={creds} />
@@ -267,21 +277,23 @@ export function StaffAccountDialog({ trigger }: { trigger: ReactElement }) {
                 placeholder="Jane Mwangi"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label>Role</Label>
-              <Select value={role} onValueChange={(v) => setRole(v ?? "teacher")}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ASSIGNABLE_STAFF_ROLES.map((r) => (
-                    <SelectItem key={r} value={r}>
-                      {ROLE_LABELS[r]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {!lockRole && (
+              <div className="space-y-1.5">
+                <Label>Role</Label>
+                <Select value={role} onValueChange={(v) => setRole(v ?? "teacher")}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ASSIGNABLE_STAFF_ROLES.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <DialogFooter>
               <Button
                 disabled={isPending || !fullName.trim()}

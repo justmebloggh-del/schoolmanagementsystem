@@ -40,9 +40,10 @@ export default async function ReportsPage() {
       .gte("date", since)
       .returns<{ status: AttendanceStatus }[]>(),
     supabase
-      .from("exam_results")
-      .select("score, max_score")
-      .returns<{ score: number; max_score: number }[]>(),
+      .from("subject_scores")
+      .select("final_score")
+      .is("deleted_at", null)
+      .returns<{ final_score: number }[]>(),
     supabase
       .from("fee_payments")
       .select("amount")
@@ -67,9 +68,10 @@ export default async function ReportsPage() {
   const attendanceRate =
     attendanceTotal > 0 ? Math.round((presentCount / attendanceTotal) * 100) : null;
 
-  const scoreSum = (resultRows ?? []).reduce((sum, r) => sum + r.score, 0);
-  const maxSum = (resultRows ?? []).reduce((sum, r) => sum + r.max_score, 0);
-  const averageScore = maxSum > 0 ? Math.round((scoreSum / maxSum) * 100) : null;
+  const averageScore =
+    resultRows && resultRows.length > 0
+      ? Math.round(resultRows.reduce((sum, r) => sum + r.final_score, 0) / resultRows.length)
+      : null;
 
   const feesCollected = (paymentRows ?? []).reduce((sum, p) => sum + p.amount, 0);
 

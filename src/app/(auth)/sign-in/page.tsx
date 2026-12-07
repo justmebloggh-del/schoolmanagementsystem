@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -22,10 +23,21 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { signIn } from "@/features/auth/actions";
+import { signIn, verifyMfaChallengeAction } from "@/features/auth/actions";
+import { verifyBackupCodeAction } from "@/features/security/mfa-actions";
 import { signInSchema, type SignInInput } from "@/features/auth/validations";
 
 export default function SignInPage() {
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+
+  if (mfaFactorId) {
+    return <MfaChallengeForm factorId={mfaFactorId} />;
+  }
+
+  return <PasswordForm onMfaRequired={setMfaFactorId} />;
+}
+
+function PasswordForm({ onMfaRequired }: { onMfaRequired: (factorId: string) => void }) {
   const [isPending, startTransition] = useTransition();
   const form = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
@@ -40,6 +52,8 @@ export default function SignInPage() {
       const result = await signIn({}, formData);
       if (result?.error) {
         toast.error(result.error);
+      } else if (result?.mfaRequired && result.factorId) {
+        onMfaRequired(result.factorId);
       }
     });
   }
@@ -90,6 +104,64 @@ export default function SignInPage() {
             Create one
           </Link>
         </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function MfaChallengeForm({ factorId }: { factorId: string }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [useBackupCode, setUseBackupCode] = useState(false);
+  const [code, setCode] = useState("");
+
+  function onSubmit() {
+    startTransition(async () => {
+      if (useBackupCode) {
+        const result = await verifyBackupCodeAction(code);
+        if (result.error) toast.error(result.error);
+        else router.push("/portal");
+        return;
+      }
+
+      const result = await verifyMfaChallengeAction(factorId, code);
+      if (result?.error) toast.error(result.error);
+    });
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Two-factor verification</CardTitle>
+        <CardDescription>
+          {useBackupCode
+            ? "Enter one of your saved backup codes."
+            : "Enter the 6-digit code from your authenticator app."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Input
+          autoFocus
+          placeholder={useBackupCode ? "xxxxx-xxxxx" : "123456"}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onSubmit();
+          }}
+        />
+        <Button className="w-full" disabled={isPending || !code.trim()} onClick={onSubmit}>
+          {isPending ? "Verifying..." : "Verify"}
+        </Button>
+        <button
+          type="button"
+          className="w-full text-center text-sm text-muted-foreground underline"
+          onClick={() => {
+            setUseBackupCode((v) => !v);
+            setCode("");
+          }}
+        >
+          {useBackupCode ? "Use an authenticator code instead" : "Use a backup code instead"}
+        </button>
       </CardContent>
     </Card>
   );

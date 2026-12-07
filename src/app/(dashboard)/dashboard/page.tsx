@@ -224,7 +224,7 @@ export default async function DashboardPage() {
                 className="flex items-center gap-2.5 rounded-md p-1.5 text-sm hover:bg-muted"
               >
                 {item.done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-secondary" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-green-700" />
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />
                 )}
@@ -254,7 +254,7 @@ function TodoRow({
   if (count === 0) {
     return (
       <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-        <CheckCircle2 className="h-4 w-4 text-secondary" />
+        <CheckCircle2 className="h-4 w-4 text-green-700" />
         No {labelPlural}
       </div>
     );
