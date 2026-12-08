@@ -1,18 +1,21 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 
 const COLUMNS = [
   {
     title: "Product",
     links: [
-      { label: "Features", href: "#features" },
-      { label: "Modules", href: "#modules" },
-      { label: "Pricing", href: "#pricing" },
+      { label: "Features", href: "/features" },
+      { label: "Pricing", href: "/pricing" },
+      { label: "Help centre", href: "/help" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "Contact", href: "#contact" },
+      { label: "About", href: "/about" },
+      { label: "Blog", href: "/blog" },
+      { label: "Contact", href: "/contact" },
       { label: "Sign in", href: "/sign-in" },
       { label: "Start free trial", href: "/sign-up" },
     ],
@@ -32,7 +35,7 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <span className="text-lg font-bold text-primary">Gaffer</span>
+            <Logo height={40} />
             <p className="mt-3 max-w-xs text-sm text-muted-foreground">
               Smarter school administration for Africa. Built for Ghana first.
             </p>

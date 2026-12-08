@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyHubtelCallback } from "@/features/billing/providers/hubtel";
 import { finalizePaidInvoice } from "@/features/billing/invoicing";
+import { isFeeReference } from "@/features/fee-payments/providers";
+import { settleFeePayment } from "@/features/fee-payments/settle";
 
 // Hubtel callback. See providers/hubtel.ts — Hubtel's callback signing
 // scheme hasn't been verified against a live account, so this requires an
@@ -14,6 +16,15 @@ export async function POST(request: Request) {
   }
 
   const event = await request.json();
+
+  // School-fee payments by parents: the callback is only a nudge. Settlement
+  // re-checks the status with Hubtel before recording anything.
+  const feeRef: string | undefined = event.Data?.ClientReference ?? event.ClientReference;
+  if (isFeeReference(feeRef)) {
+    await settleFeePayment(feeRef);
+    return NextResponse.json({ received: true });
+  }
+
   if (event.Data?.Status !== "Success" && event.Data?.Status !== "Paid") {
     return NextResponse.json({ received: true });
   }

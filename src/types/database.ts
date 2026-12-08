@@ -71,6 +71,9 @@ export interface Database {
           slug: string;
           logo_url: string | null;
           primary_color: string | null;
+          online_payments_enabled: boolean;
+          paystack_subaccount_code: string | null;
+          hubtel_pos_id: string | null;
           region: string | null;
           district: string | null;
           motto: string | null;
@@ -177,6 +180,7 @@ export interface Database {
           occupation: string | null;
           address: string | null;
           ghana_card_number: string | null;
+          profile_id: string | null;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -906,6 +910,51 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["staff_clockings"]["Row"]>;
         Relationships: [];
       };
+      online_fee_payments: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          amount: number;
+          currency: string;
+          provider: string;
+          reference: string;
+          provider_reference: string | null;
+          status: string;
+          payer_phone: string | null;
+          payer_email: string | null;
+          failure_reason: string | null;
+          fee_payment_id: string | null;
+          raw_payload: unknown;
+          initiated_by: string | null;
+          created_at: string;
+          settled_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["online_fee_payments"]["Row"]> & {
+          student_id: string;
+          amount: number;
+          provider: string;
+          reference: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["online_fee_payments"]["Row"]>;
+        Relationships: [];
+      };
+      report_releases: {
+        Row: {
+          id: string;
+          school_id: string;
+          term_id: string;
+          class_id: string;
+          released_by: string | null;
+          released_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["report_releases"]["Row"]> & {
+          term_id: string;
+          class_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["report_releases"]["Row"]>;
+        Relationships: [];
+      };
       announcements: {
         Row: {
           id: string;
@@ -1403,6 +1452,10 @@ export interface Database {
     Functions: {
       confirm_payment_proof: { Args: { p_proof_id: string }; Returns: number };
       reject_payment_proof: { Args: { p_proof_id: string; p_reason: string }; Returns: undefined };
+      finalize_online_fee_payment: { Args: { p_reference: string; p_amount: number; p_raw: unknown }; Returns: number };
+      fail_online_fee_payment: { Args: { p_reference: string; p_reason: string; p_raw: unknown }; Returns: undefined };
+      student_fee_summary: { Args: { p_student: string }; Returns: { charged: number; paid: number; balance: number }[] };
+      is_guardian_of: { Args: { p_student: string }; Returns: boolean };
       add_to_waitlist: { Args: { p_admission_id: string }; Returns: number };
       get_public_school: {
         Args: { p_slug: string };

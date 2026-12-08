@@ -29,7 +29,7 @@ export function CtaBanner() {
             variant="outline"
             className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"
             nativeButton={false}
-            render={<a href="#contact">Book a demo</a>}
+            render={<Link href="/contact">Book a demo</Link>}
           />
         </div>
       </div>

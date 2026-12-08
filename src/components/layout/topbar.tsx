@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { Bell, Menu, MessageSquare, Moon, Plus, Sun, Globe } from "lucide-react";
@@ -67,7 +68,7 @@ export function Topbar({
             className="h-7 w-7 shrink-0 rounded object-contain"
           />
         ) : null}
-        <span className="shrink-0 text-lg font-bold text-primary">Gaffer</span>
+        <Logo height={38} className="shrink-0" />
         <span className="hidden truncate text-sm text-muted-foreground sm:inline">
           {schoolName}
         </span>

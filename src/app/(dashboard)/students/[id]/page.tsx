@@ -10,6 +10,7 @@ import {
   ProvisionStudentButton,
   ResetPasswordButton,
   ToggleActiveButton,
+  ProvisionParentButton,
 } from "@/components/provisioning/provisioning-ui";
 import { WithdrawButton } from "./withdraw-button";
 
@@ -37,6 +38,8 @@ interface StudentDetail {
   student_guardians: {
     is_primary: boolean;
     guardians: {
+      id: string;
+      profile_id: string | null;
       full_name: string;
       relationship: string | null;
       phone: string | null;
@@ -59,7 +62,7 @@ export default async function StudentDetailPage({
       `id, first_name, last_name, student_code, gender, date_of_birth, status, admission_date, address,
        profile_id, profile:profile_id(is_active),
        classes(id, name),
-       student_guardians(is_primary, guardians(full_name, relationship, phone, email))`,
+       student_guardians(is_primary, guardians(id, profile_id, full_name, relationship, phone, email))`,
     )
     .eq("id", id)
     .single<StudentDetail>();
@@ -184,6 +187,13 @@ export default async function StudentDetailPage({
               <Field label="Relationship" value={guardian.relationship ?? "—"} />
               <Field label="Phone" value={guardian.phone ?? "—"} />
               <Field label="Email" value={guardian.email ?? "—"} />
+              <div className="sm:col-span-2">
+                {guardian.profile_id ? (
+                  <p className="text-sm text-muted-foreground">Has a parent portal login.</p>
+                ) : (
+                  <ProvisionParentButton guardianId={guardian.id} guardianName={guardian.full_name} />
+                )}
+              </div>
             </>
           ) : (
             <p className="text-muted-foreground sm:col-span-2">No guardian on file.</p>

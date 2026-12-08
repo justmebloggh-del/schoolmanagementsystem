@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  provisionParentAccountAction,
   provisionStaffAccountAction,
   provisionStudentAccountAction,
   resetAccountPasswordAction,
@@ -309,6 +310,59 @@ export function StaffAccountDialog({
                 }
               >
                 {isPending ? "Creating..." : "Create account"}
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function ProvisionParentButton({ guardianId, guardianName }: { guardianId: string; guardianName: string }) {
+  const [creds, setCreds] = useState<Credentials | null>(null);
+  const [linked, setLinked] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        render={
+          <Button variant="outline" size="sm">
+            <UserPlus className="h-4 w-4" /> Create parent login
+          </Button>
+        }
+      />
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Parent portal login</DialogTitle>
+        </DialogHeader>
+        {creds ? (
+          <CredentialsView title={guardianName} creds={creds} />
+        ) : linked ? (
+          <p className="text-sm">
+            {guardianName} already has a login ({linked}). This child has been added to it, and no new password was made.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Creates a login for {guardianName} to see their children&apos;s fees, attendance and released results, and to pay fees online.
+              The username is their email, or their phone number if there is no email.
+            </p>
+            <DialogFooter>
+              <Button
+                disabled={isPending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const result = await provisionParentAccountAction(guardianId);
+                    if (result.error) toast.error(result.error);
+                    else if (result.linkedExisting && result.email) setLinked(result.email);
+                    else if (result.email && result.password) setCreds({ email: result.email, password: result.password });
+                  })
+                }
+              >
+                {isPending ? "Creating..." : "Create login"}
               </Button>
             </DialogFooter>
           </div>

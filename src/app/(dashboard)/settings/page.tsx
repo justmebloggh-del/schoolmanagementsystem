@@ -13,6 +13,8 @@ import { AcademicTermsCard, type AcademicYearSummary } from "./academic-terms-ca
 import { GradingScalesCard } from "./grading-scales-card";
 import { SchoolProfileCard } from "./school-profile-card";
 import { LoginAccountsCard } from "./login-accounts-card";
+import { OnlinePaymentsCard } from "./online-payments-card";
+import { providerConfigured } from "@/features/fee-payments/providers";
 import { ADMIN_ROLES } from "@/lib/roles";
 import type { GradingBand, Role } from "@/types/database";
 
@@ -40,7 +42,7 @@ export default async function SettingsPage() {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "role, school_id, schools(name, slug, join_code, subscription_plan, logo_url, primary_color, motto, head_kg_primary_name, head_kg_primary_title, head_jhs_name, head_jhs_title, head_kg_primary_signature_url, head_jhs_signature_url, admission_number_prefix)",
+      "role, school_id, schools(name, slug, join_code, subscription_plan, logo_url, primary_color, motto, head_kg_primary_name, head_kg_primary_title, head_jhs_name, head_jhs_title, head_kg_primary_signature_url, head_jhs_signature_url, admission_number_prefix, online_payments_enabled, paystack_subaccount_code, hubtel_pos_id)",
     )
     .eq("id", user.id)
     .single<{
@@ -53,6 +55,9 @@ export default async function SettingsPage() {
         subscription_plan: string;
         logo_url: string | null;
         primary_color: string | null;
+        online_payments_enabled: boolean;
+        paystack_subaccount_code: string | null;
+        hubtel_pos_id: string | null;
         motto: string | null;
         head_kg_primary_name: string | null;
         head_kg_primary_title: string;
@@ -165,10 +170,19 @@ export default async function SettingsPage() {
       </Card>
 
       {isAdmin && profile?.school_id && (
+        <OnlinePaymentsCard
+          enabled={profile.schools?.online_payments_enabled ?? false}
+          paystackSubaccountCode={profile.schools?.paystack_subaccount_code ?? null}
+          hubtelPosId={profile.schools?.hubtel_pos_id ?? null}
+          platformHas={{ paystack: providerConfigured("paystack"), hubtel: providerConfigured("hubtel") }}
+        />
+      )}
+
+      {isAdmin && profile?.school_id && (
         <BrandingCard
           schoolId={profile.school_id}
           currentLogoUrl={profile.schools?.logo_url ?? null}
-          currentColor={profile.schools?.primary_color ?? "#0F4C81"}
+          currentColor={profile.schools?.primary_color ?? "#146B47"}
           headKgPrimarySignatureUrl={profile.schools?.head_kg_primary_signature_url ?? null}
           headJhsSignatureUrl={profile.schools?.head_jhs_signature_url ?? null}
         />

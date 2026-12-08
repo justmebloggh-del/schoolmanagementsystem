@@ -14,7 +14,7 @@ const brandingSchema = z.object({
   logoUrl: z.string().url().max(500).optional(),
   primaryColor: z
     .string()
-    .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex value like #0F4C81")
+    .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex value like #146B47")
     .optional(),
 });
 

@@ -178,3 +178,20 @@ export async function addStaffDocumentAction(fd: FormData): Promise<Result> {
   });
   return done("/staff-attendance", error);
 }
+
+// ---- Results release -----------------------------------------------------
+/** Nothing reaches parents until the school presses Release. Admin roles only (enforced by RLS). */
+export async function releaseResultsAction(classId: string, termId: string): Promise<Result> {
+  if (!classId || !termId) return { error: "Choose a class and a term first" };
+  const { supabase, userId } = await ctx();
+  const { error } = await supabase
+    .from("report_releases")
+    .upsert({ class_id: classId, term_id: termId, released_by: userId }, { onConflict: "term_id,class_id", ignoreDuplicates: true });
+  return done("/report-cards", error);
+}
+
+export async function withdrawResultsAction(classId: string, termId: string): Promise<Result> {
+  const { supabase } = await ctx();
+  const { error } = await supabase.from("report_releases").delete().eq("class_id", classId).eq("term_id", termId);
+  return done("/report-cards", error);
+}

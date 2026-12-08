@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPaystackSignature } from "@/features/billing/providers/paystack";
 import { finalizePaidInvoice } from "@/features/billing/invoicing";
+import { isFeeReference } from "@/features/fee-payments/providers";
+import { settleFeePayment } from "@/features/fee-payments/settle";
 
 // Paystack webhook: charge.success events finalize the matching invoice.
 // Verified via HMAC-SHA512 of the raw body against PAYSTACK_SECRET_KEY;
@@ -24,6 +26,13 @@ export async function POST(request: Request) {
   }
 
   const reference: string = event.data.reference;
+
+  // School-fee payments by parents: confirm with Paystack, then record once.
+  if (isFeeReference(reference)) {
+    await settleFeePayment(reference);
+    return NextResponse.json({ received: true });
+  }
+
   const admin = createAdminClient();
 
   const { data: payment } = await admin

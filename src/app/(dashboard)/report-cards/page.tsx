@@ -9,6 +9,8 @@ import { getCurrentTerm } from "@/features/portal/queries";
 import { getReportCardData } from "@/features/report-cards/queries";
 import { ReportCard } from "./report-card";
 import { PrintButton } from "@/app/student/results/print-button";
+import { ActionButton } from "@/components/dashboard/action-button";
+import { releaseResultsAction, withdrawResultsAction } from "@/features/ops/actions";
 
 const SELECT_CLASS =
   "h-9 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
@@ -22,6 +24,11 @@ export default async function ReportCardsPage({
   const supabase = await createClient();
   const currentTerm = await getCurrentTerm();
   const termId = termIdParam ?? currentTerm?.id ?? "";
+
+  const { data: released } =
+    classId && termId
+      ? await supabase.from("report_releases").select("id").eq("class_id", classId).eq("term_id", termId).maybeSingle()
+      : { data: null };
 
   const [{ data: classes }, { data: terms }] = await Promise.all([
     supabase.from("classes").select("id, name").order("name").returns<{ id: string; name: string }[]>(),
@@ -70,6 +77,11 @@ export default async function ReportCardsPage({
                 nativeButton={false}
                 render={<Link href={`/report-cards/class?classId=${classId}&termId=${termId}`}>Print whole class</Link>}
               />
+              {released ? (
+                <ActionButton label="Withdraw from parents" action={withdrawResultsAction.bind(null, classId, termId)} successMessage="Results hidden from parents" />
+              ) : (
+                <ActionButton label="Release to parents" variant="default" action={releaseResultsAction.bind(null, classId, termId)} successMessage="Released. Parents can now see these results" />
+              )}
             </div>
           ) : undefined
         }

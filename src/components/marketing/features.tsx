@@ -5,11 +5,12 @@ import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { FEATURES_DATA } from "@/lib/marketing/features-data";
 
-export function Features() {
+export function Features({ showHeading = true }: { showHeading?: boolean }) {
   return (
     <section id="features" className="py-20">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="mx-auto max-w-2xl text-center">
+        {showHeading && (
+          <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
             Everything your school runs on, in one platform
           </h2>
@@ -18,8 +19,9 @@ export function Features() {
             built specifically for how Ghanaian schools operate.
           </p>
         </div>
+        )}
 
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={showHeading ? "mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
           {FEATURES_DATA.map((feature, i) => (
             <motion.div
               key={feature.slug}

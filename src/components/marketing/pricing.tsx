@@ -139,7 +139,7 @@ export function Pricing() {
                   variant={plan.highlighted ? "default" : "outline"}
                   nativeButton={false}
                   render={
-                    <Link href={plan.monthly !== null ? "/sign-up" : "#contact"}>
+                    <Link href={plan.monthly !== null ? "/sign-up" : "/contact"}>
                       {plan.cta}
                     </Link>
                   }

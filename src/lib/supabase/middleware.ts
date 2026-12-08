@@ -4,7 +4,7 @@ import type { Database, SubscriptionStatus } from "@/types/database";
 import { isAdminPathLockExempt, isPlatformSuspended, isSubscriptionLocked } from "@/features/billing/access";
 
 // Exact-match public routes.
-const PUBLIC_PATHS = ["/", "/sign-in", "/sign-up", "/privacy", "/terms", "/about", "/help", "/blog"];
+const PUBLIC_PATHS = ["/", "/sign-in", "/sign-up", "/privacy", "/terms", "/about", "/help", "/blog", "/features", "/pricing", "/contact"];
 // Public route prefixes (e.g. dynamic marketing routes). Remember to add
 // new public sections here — this list is not auto-derived from the router.
 // /api/webhooks and /api/cron authenticate themselves (signature/shared
@@ -63,6 +63,8 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/student/") ||
     pathname === "/teacher" ||
     pathname.startsWith("/teacher/") ||
+    pathname === "/parent" ||
+    pathname.startsWith("/parent/") ||
     pathname === "/portal" ||
     pathname.startsWith("/portal/");
 
@@ -90,7 +92,12 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
+    // A lapsed subscription makes the dashboard read-only, never unreachable:
+    // viewing and exporting records stays open, and only changes (form posts and
+    // server actions) are sent to Billing. Core student records are never locked away.
+    const isChange = request.method !== "GET" && request.method !== "HEAD";
     if (
+      isChange &&
       school &&
       isSubscriptionLocked({
         status: school.subscription_status,
@@ -101,7 +108,8 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/billing";
       url.searchParams.set("locked", "1");
-      return NextResponse.redirect(url);
+      // 303 turns the blocked change into a plain page view of Billing.
+      return NextResponse.redirect(url, 303);
     }
   }
 

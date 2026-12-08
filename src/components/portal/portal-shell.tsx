@@ -22,7 +22,8 @@ export function PortalShell({
   children: React.ReactNode;
 }) {
   // Admin-set school accent color; students/staff can't change it.
-  const brandStyle = primaryColor
+  // The old default blue counts as "no choice made", so the Gaffer green shows.
+  const brandStyle = primaryColor && primaryColor.toUpperCase() !== "#0F4C81"
     ? ({ "--primary": primaryColor } as React.CSSProperties)
     : undefined;
 

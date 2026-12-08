@@ -11,7 +11,8 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run check:images",
     "test": "vitest run",
     "check:images": "node scripts/check-image-budget.mjs",
-    "test:db": "docker exec -i supabase_db_schoolmanagementsystem psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/tenant_isolation.sql"
+    "test:db": "docker exec -i supabase_db_schoolmanagementsystem psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/tenant_isolation.sql && docker exec -i supabase_db_schoolmanagementsystem psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/parent_payments.sql",
+    "test:e2e:payments": "node e2e/parent-payment.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -34,6 +35,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.7",
     "@types/react": "^19",

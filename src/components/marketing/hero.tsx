@@ -64,9 +64,9 @@ export function Hero() {
               className="border-green-100/40 bg-transparent text-white hover:bg-green-800 hover:text-white"
               nativeButton={false}
               render={
-                <a href="#contact">
+                <Link href="/contact">
                   <PhoneCall className="h-4 w-4" /> Book a Live Demo
-                </a>
+                </Link>
               }
             />
           </motion.div>

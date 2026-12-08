@@ -119,6 +119,80 @@ export async function provisionStudentAccountAction(
   return { email, password };
 }
 
+export interface ParentAccountResult extends CredentialsResult {
+  linkedExisting?: boolean;
+}
+
+/**
+ * Creates (or links) a parent portal login for a guardian. The username is the
+ * guardian's own email if on file, otherwise their phone number at the school's
+ * Gaffer domain. A parent with children recorded as separate guardian rows is
+ * linked to the one login rather than getting a second account.
+ */
+export async function provisionParentAccountAction(guardianId: string): Promise<ParentAccountResult> {
+  const auth = await requireAdmin();
+  if ("error" in auth) return { error: auth.error };
+
+  const admin = createAdminClient();
+  const { data: guardian } = await admin
+    .from("guardians")
+    .select("id, school_id, full_name, phone, email, profile_id, school:school_id(slug)")
+    .eq("id", guardianId)
+    .single<{ id: string; school_id: string; full_name: string; phone: string | null; email: string | null; profile_id: string | null; school: { slug: string } | null }>();
+
+  if (!guardian || guardian.school_id !== auth.schoolId) return { error: "Guardian not found in your school" };
+  if (guardian.profile_id) return { error: "This guardian already has a login. Use Reset password instead." };
+
+  const phoneDigits = (guardian.phone ?? "").replace(/[^\d]/g, "");
+  const email = guardian.email?.trim().toLowerCase() || (phoneDigits ? `${phoneDigits}@${guardian.school?.slug ?? "school"}.gaffer.app` : "");
+  if (!email) return { error: "Add an email address or phone number for this guardian first" };
+
+  const { data: existing } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("school_id", auth.schoolId)
+    .eq("role", "parent")
+    .eq("email", email)
+    .maybeSingle<{ id: string }>();
+  if (existing) {
+    const { error } = await admin.from("guardians").update({ profile_id: existing.id }).eq("id", guardian.id);
+    if (error) return { error: error.message };
+    revalidatePath("/students");
+    return { linkedExisting: true, email };
+  }
+
+  const password = generatePassword();
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { provisioned: "parent", guardian_id: guardian.id },
+  });
+  if (createError || !created.user) return { error: createError?.message ?? "Could not create the account" };
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: created.user.id,
+    school_id: guardian.school_id,
+    role: "parent",
+    full_name: guardian.full_name,
+    email,
+    is_active: true,
+  });
+  if (profileError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return { error: profileError.message };
+  }
+
+  const { error: linkError } = await admin.from("guardians").update({ profile_id: created.user.id }).eq("id", guardian.id);
+  if (linkError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return { error: linkError.message };
+  }
+
+  revalidatePath("/students");
+  return { email, password };
+}
+
 export async function provisionStaffAccountAction(
   fullName: string,
   role: string,
